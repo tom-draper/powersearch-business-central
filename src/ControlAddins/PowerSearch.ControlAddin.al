@@ -1,0 +1,38 @@
+namespace PowerSearch.BusinessCentral;
+
+controladdin PowerSearch
+{
+    // The addin is intentionally invisible (1×1px) — the real UI is injected
+    // as a fixed overlay into window.parent.document by the JavaScript.
+    RequestedHeight = 1;
+    RequestedWidth = 1;
+    MinimumHeight = 1;
+    MinimumWidth = 1;
+    MaximumHeight = 1;
+    MaximumWidth = 1;
+    HorizontalStretch = false;
+    VerticalStretch = false;
+
+    Scripts = 'src/js/powerSearch.js';
+
+    // ── Events  (JavaScript → AL) ───────────────────────────────────────────
+    /// Fired once the addin DOM is ready.
+    event ControlReady();
+
+    /// Fired when the user types a search query (debounced 250 ms).
+    event OnSearch(Query: Text);
+
+    /// Fired when the user picks a result.
+    /// RecordType: 'Customer' | 'Vendor' | 'Item' | 'SalesOrder' | 'PurchaseOrder' | 'GLAccount'
+    event OnNavigate(RecordType: Text; RecordId: Text);
+
+    // ── Procedures  (AL → JavaScript) ──────────────────────────────────────
+    /// Push search results JSON to the UI.
+    procedure SetSearchResults(ResultsJson: Text);
+
+    /// Programmatically open the search overlay.
+    procedure ShowSearch();
+
+    /// Programmatically close the search overlay.
+    procedure HideSearch();
+}
