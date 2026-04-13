@@ -20,6 +20,15 @@
     var recentSearches = [];
     var debounceTimer = null;
     var searchTimeoutTimer = null;
+    // The query string sent to AL in the most recent OnSearch call.
+    // Used by SetSearchResults to cache results against the correct key and to
+    // discard responses that arrived after the user cleared the input.
+    var inflightQuery = null;
+
+    // Client-side query cache — keyed by trimmed query string, capped at 10 entries.
+    // Stored on parentWin.__ps.cache so it survives addin re-initialisation on
+    // page navigation (the new addin instance inherits the same populated cache).
+    var CACHE_MAX = 10;
 
     // Escape the addin iframe and operate in the BC shell document.
     var parentDoc;
@@ -44,6 +53,8 @@
         parentWin.__ps.invoke = function (method, args) {
             Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(method, args);
         };
+        // Ensure cache map exists (may already be populated from prior page).
+        if (!parentWin.__ps.cache) parentWin.__ps.cache = { keys: [], map: {} };
 
         if (parentDoc.getElementById('ps-overlay')) {
             // Overlay already in the shell DOM from an earlier addin instance.
@@ -280,13 +291,22 @@
             return;
         }
 
+        // Serve from cache if this exact query was seen before.
+        var cache = parentWin.__ps && parentWin.__ps.cache;
+        if (cache && Object.prototype.hasOwnProperty.call(cache.map, q)) {
+            renderResults(cache.map[q]);
+            return;
+        }
+
         showLoading();
 
         debounceTimer = setTimeout(function () {
+            inflightQuery = q;
             parentWin.__ps.invoke('OnSearch', [q]);
 
             // If AL doesn't respond within 8 seconds, show an error.
             searchTimeoutTimer = setTimeout(function () {
+                inflightQuery = null;
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
                     ' Search timed out. Please try again.</div>';
@@ -312,6 +332,11 @@
         renderEmpty();
         overlay.classList.add('ps-visible');
         setTimeout(function () { searchInput.focus(); }, 30);
+        // Clear the query cache on each new open — data may have changed since
+        // the last session, and the cache is only useful within a single session.
+        if (parentWin.__ps && parentWin.__ps.cache) {
+            parentWin.__ps.cache = { keys: [], map: {} };
+        }
     }
 
     function hide() {
@@ -319,6 +344,7 @@
         isVisible = false;
         clearTimeout(debounceTimer);
         clearTimeout(searchTimeoutTimer);
+        inflightQuery = null;
         overlay.classList.remove('ps-visible');
         searchInput.blur();
     }
@@ -542,6 +568,32 @@
     window.SetSearchResults = function (json) {
         var data;
         try { data = JSON.parse(json); } catch (e) { data = []; }
+
+        // Discard if the response is for a query that's no longer current
+        // (user typed more while AL was processing the previous request).
+        var currentQ = searchInput ? searchInput.value.trim() : '';
+        if (inflightQuery !== null && inflightQuery !== currentQ) {
+            inflightQuery = null;
+            return;
+        }
+
+        // Cache against the query that triggered this AL call (not the current
+        // input value, which may have changed during the round-trip).
+        var cacheKey = inflightQuery || currentQ;
+        inflightQuery = null;
+
+        if (cacheKey.length >= 2) {
+            var cache = parentWin.__ps.cache;
+            if (!Object.prototype.hasOwnProperty.call(cache.map, cacheKey)) {
+                cache.keys.push(cacheKey);
+                // Evict oldest entry when over the limit.
+                if (cache.keys.length > CACHE_MAX) {
+                    delete cache.map[cache.keys.shift()];
+                }
+            }
+            cache.map[cacheKey] = data;
+        }
+
         renderResults(data);
     };
 

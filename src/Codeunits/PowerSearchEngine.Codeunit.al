@@ -102,8 +102,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        Customer.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", "E-Mail", Contact);
+        Customer.ReadIsolation := IsolationLevel::ReadUncommitted;
         Customer.FilterGroup(-1);
-        Customer.SetFilter("No.", '@*' + Query + '*');
+        Customer.SetFilter("No.", '@' + Query + '*');
         Customer.SetFilter(Name, '@*' + Query + '*');
         Customer.SetFilter("Phone No.", '@*' + Query + '*');
         Customer.SetFilter("E-Mail", '@*' + Query + '*');
@@ -129,8 +131,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        Vendor.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", Contact);
+        Vendor.ReadIsolation := IsolationLevel::ReadUncommitted;
         Vendor.FilterGroup(-1);
-        Vendor.SetFilter("No.", '@*' + Query + '*');
+        Vendor.SetFilter("No.", '@' + Query + '*');
         Vendor.SetFilter(Name, '@*' + Query + '*');
         Vendor.SetFilter("Phone No.", '@*' + Query + '*');
         Vendor.SetFilter(Contact, '@*' + Query + '*');
@@ -155,8 +159,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        Item.SetLoadFields("No.", Description, "Description 2", "Vendor Item No.", "Base Unit of Measure");
+        Item.ReadIsolation := IsolationLevel::ReadUncommitted;
         Item.FilterGroup(-1);
-        Item.SetFilter("No.", '@*' + Query + '*');
+        Item.SetFilter("No.", '@' + Query + '*');
         Item.SetFilter(Description, '@*' + Query + '*');
         Item.SetFilter("Description 2", '@*' + Query + '*');
         Item.SetFilter("Vendor Item No.", '@*' + Query + '*');
@@ -181,8 +187,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        Contact.SetLoadFields("No.", Name, "Phone No.", "E-Mail", "Company Name");
+        Contact.ReadIsolation := IsolationLevel::ReadUncommitted;
         Contact.FilterGroup(-1);
-        Contact.SetFilter("No.", '@*' + Query + '*');
+        Contact.SetFilter("No.", '@' + Query + '*');
         Contact.SetFilter(Name, '@*' + Query + '*');
         Contact.SetFilter("Phone No.", '@*' + Query + '*');
         Contact.SetFilter("E-Mail", '@*' + Query + '*');
@@ -207,9 +215,11 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        SalesHeader.SetLoadFields("No.", "Document Type", "Sell-to Customer Name", "External Document No.");
+        SalesHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Order);
         SalesHeader.FilterGroup(-1);
-        SalesHeader.SetFilter("No.", '@*' + Query + '*');
+        SalesHeader.SetFilter("No.", '@' + Query + '*');
         SalesHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
         SalesHeader.SetFilter("External Document No.", '@*' + Query + '*');
         SalesHeader.FilterGroup(0);
@@ -233,9 +243,11 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        PurchaseHeader.SetLoadFields("No.", "Document Type", "Buy-from Vendor Name", "Vendor Order No.");
+        PurchaseHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Order);
         PurchaseHeader.FilterGroup(-1);
-        PurchaseHeader.SetFilter("No.", '@*' + Query + '*');
+        PurchaseHeader.SetFilter("No.", '@' + Query + '*');
         PurchaseHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
         PurchaseHeader.SetFilter("Vendor Order No.", '@*' + Query + '*');
         PurchaseHeader.FilterGroup(0);
@@ -259,8 +271,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        SalesInvHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
+        SalesInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesInvHeader.FilterGroup(-1);
-        SalesInvHeader.SetFilter("No.", '@*' + Query + '*');
+        SalesInvHeader.SetFilter("No.", '@' + Query + '*');
         SalesInvHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
         SalesInvHeader.SetFilter("External Document No.", '@*' + Query + '*');
         SalesInvHeader.FilterGroup(0);
@@ -284,8 +298,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        PurchInvHeader.SetLoadFields("No.", "Buy-from Vendor Name");
+        PurchInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchInvHeader.FilterGroup(-1);
-        PurchInvHeader.SetFilter("No.", '@*' + Query + '*');
+        PurchInvHeader.SetFilter("No.", '@' + Query + '*');
         PurchInvHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
         PurchInvHeader.FilterGroup(0);
 
@@ -308,8 +324,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        GLAccount.SetLoadFields("No.", Name, "Account Type");
+        GLAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
         GLAccount.FilterGroup(-1);
-        GLAccount.SetFilter("No.", '@*' + Query + '*');
+        GLAccount.SetFilter("No.", '@' + Query + '*');
         GLAccount.SetFilter(Name, '@*' + Query + '*');
         GLAccount.FilterGroup(0);
 
@@ -332,8 +350,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        BankAccount.SetLoadFields("No.", Name, "Bank Account No.");
+        BankAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
         BankAccount.FilterGroup(-1);
-        BankAccount.SetFilter("No.", '@*' + Query + '*');
+        BankAccount.SetFilter("No.", '@' + Query + '*');
         BankAccount.SetFilter(Name, '@*' + Query + '*');
         BankAccount.SetFilter("Bank Account No.", '@*' + Query + '*');
         BankAccount.FilterGroup(0);
@@ -357,8 +377,10 @@ codeunit 50100 "PowerSearch Engine"
         Obj: JsonObject;
         Count: Integer;
     begin
+        Job.SetLoadFields("No.", Description, "Bill-to Name");
+        Job.ReadIsolation := IsolationLevel::ReadUncommitted;
         Job.FilterGroup(-1);
-        Job.SetFilter("No.", '@*' + Query + '*');
+        Job.SetFilter("No.", '@' + Query + '*');
         Job.SetFilter(Description, '@*' + Query + '*');
         Job.SetFilter("Bill-to Name", '@*' + Query + '*');
         Job.FilterGroup(0);
