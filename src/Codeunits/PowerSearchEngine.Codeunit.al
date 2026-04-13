@@ -10,6 +10,7 @@ using Microsoft.CRM.Contact;
 using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Sales.Setup;
 using Microsoft.HumanResources.Employee;
 using Microsoft.Foundation.NoSeries;
 using System.Security.User;
@@ -457,7 +458,7 @@ codeunit 50100 "PowerSearch Engine"
         // ── Sales ────────────────────────────────────────────────────────────
         AddNavResult(Page::"Sales Orders",             'Sales Orders',            'Sales',       'customer orders client orders so open orders',                                                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Sales Quotes",             'Sales Quotes',            'Sales',       'quotes quote estimates proposals bids offers tenders',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"Sales Invoice",           'Sales Invoices',          'Sales',       'draft invoices open invoices proforma pro forma unposted',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Invoice",         'Sales Invoices',          'Sales',       'draft invoices open invoices proforma pro forma unposted',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Sales Credit Memos",       'Sales Credit Memos',      'Sales',       'credit notes credits returns adjustments rebates credit memo',                                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Sales Return Orders",       'Sales Return Orders',          'Sales',       'returns rma return authorizations customer returns',                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Blanket Sales Orders",      'Blanket Sales Orders',         'Sales',       'blanket orders frame agreements standing orders long term agreements contract',               Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -501,6 +502,7 @@ codeunit 50100 "PowerSearch Engine"
         AddNavResult(Page::"User Setup",                  'User Setup',               'Setup',   'users access permissions posting dates allowed dates',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"No. Series",                  'Number Series',            'Setup',   'numbering sequences auto numbers document numbers',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Employee List",               'Employees',                'Setup',   'staff people hr human resources workers personnel',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales & Receivables Setup",   'Sales & Receivables Setup','Setup',   'sales setup receivables setup order setup invoice setup customer setup ar setup order management sales and receivables', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;

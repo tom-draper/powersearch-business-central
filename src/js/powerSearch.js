@@ -61,6 +61,7 @@
                 results:           [],
                 selectedIndex:     -1,
                 inflightQuery:     null,
+                inflightRequestId: 0,
                 searchTimeoutTimer: null,
                 recentSearches:    []
             };
@@ -178,6 +179,9 @@
             '.ps-result-sub{font-size:12px;color:#6b7280;',
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
 
+            '.ps-hit{background:#fde68a;color:inherit;border-radius:3px;',
+            'padding:0 1px;}',
+
             /* badges */
             '.ps-badge{flex-shrink:0;font-size:10px;font-weight:600;',
             'letter-spacing:.04em;text-transform:uppercase;',
@@ -288,7 +292,7 @@
 
     function onInput() {
         clearTimeout(debounceTimer);
-        clearTimeout(s.searchTimeoutTimer);
+        parentWin.clearTimeout(s.searchTimeoutTimer);
 
         var q = searchInput.value.trim();
 
@@ -299,7 +303,7 @@
         }
         if (q.length < 2) {
             setStatus('');
-            resultsContainer.innerHTML = '<div class="ps-hint">Type at least 2 characters\u2026</div>';
+            renderEmpty();
             return;
         }
 
@@ -311,12 +315,17 @@
         }
 
         debounceTimer = setTimeout(function () {
+            var requestId = s.inflightRequestId + 1;
             showLoading();
             s.inflightQuery = q;
+            s.inflightRequestId = requestId;
             parentWin.__ps.invoke('OnSearch', [q]);
 
-            s.searchTimeoutTimer = setTimeout(function () {
+            s.searchTimeoutTimer = parentWin.setTimeout(function () {
+                if (s.inflightRequestId !== requestId || s.inflightQuery !== q) return;
+
                 s.inflightQuery = null;
+                s.inflightRequestId = 0;
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
                     ' Search timed out. Please try again.</div>';
@@ -337,6 +346,8 @@
         s.isVisible = true;
         s.results = [];
         s.selectedIndex = -1;
+        s.inflightQuery = null;
+        s.inflightRequestId = 0;
         searchInput.value = '';
         setStatus('');
         renderEmpty();
@@ -352,8 +363,9 @@
         if (!s.isVisible) return;
         s.isVisible = false;
         clearTimeout(debounceTimer);
-        clearTimeout(s.searchTimeoutTimer);
+        parentWin.clearTimeout(s.searchTimeoutTimer);
         s.inflightQuery = null;
+        s.inflightRequestId = 0;
         overlay.classList.remove('ps-visible');
         searchInput.blur();
     }
@@ -376,7 +388,7 @@
     }
 
     function renderResults(data) {
-        clearTimeout(s.searchTimeoutTimer);
+        parentWin.clearTimeout(s.searchTimeoutTimer);
         s.results = data;
         s.selectedIndex = s.results.length > 0 ? 0 : -1;
 
@@ -403,6 +415,7 @@
             GLAccount: 'G/L Accounts', BankAccount: 'Bank Accounts', Job: 'Projects / Jobs'
         };
         var TOP_RESULTS_COUNT = 5;
+        var activeQuery = (searchInput ? searchInput.value.trim() : '').toLowerCase();
 
         // Group by type, sorted by score descending.
         var groups = {};
@@ -417,6 +430,8 @@
         // Top results: highest score across all types, tie-break by type order then title.
         var topResults = data.slice().sort(function (a, b) {
             var d = (b.score || 0) - (a.score || 0);
+            if (d !== 0) return d;
+            d = comparePriority(a, b, activeQuery);
             if (d !== 0) return d;
             var ao = order.indexOf(a.type), bo = order.indexOf(b.type);
             if (ao !== bo) return ao - bo;
@@ -441,7 +456,7 @@
         var html = '';
         if (topResults.length > 0) {
             html += '<div class="ps-group"><div class="ps-group-header">Top Results</div>';
-            topResults.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel); });
+            topResults.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel, activeQuery); });
             html += '</div>';
         }
         order.forEach(function (type) {
@@ -449,7 +464,7 @@
             var rows = groups[type].filter(function (r) { return !topKeys[rKey(r)]; });
             if (!rows.length) return;
             html += '<div class="ps-group"><div class="ps-group-header">' + (typeLabel[type] || type) + '</div>';
-            rows.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel); });
+            rows.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel, activeQuery); });
             html += '</div>';
         });
 
@@ -465,19 +480,49 @@
         });
     }
 
-    function renderRow(r, idx, typeLabel) {
+    function renderRow(r, idx, typeLabel, activeQuery) {
         var tk = (r.type || '').toLowerCase();
         return '<div class="ps-result' + (idx === 0 ? ' ps-selected' : '') + '" data-index="' + idx + '">' +
             '<div class="ps-result-icon ps-icon-' + tk + '">' + typeIcon(r.type) + '</div>' +
             '<div class="ps-result-body">' +
-            '<div class="ps-result-title">' + esc(r.title) + '</div>' +
-            (r.subtitle ? '<div class="ps-result-sub">' + esc(r.subtitle) + '</div>' : '') +
+            '<div class="ps-result-title">' + highlightText(r.title, activeQuery) + '</div>' +
+            (r.subtitle ? '<div class="ps-result-sub">' + highlightText(r.subtitle, activeQuery) + '</div>' : '') +
             '</div>' +
             '<span class="ps-badge ps-badge-' + tk + '">' + (typeLabel[r.type] || r.type) + '</span>' +
             '</div>';
     }
 
     function rKey(r) { return (r.type || '') + '|' + (r.id || ''); }
+
+    function comparePriority(a, b, activeQuery) {
+        return getPriorityRank(a, activeQuery) - getPriorityRank(b, activeQuery);
+    }
+
+    function getPriorityRank(r, activeQuery) {
+        var id = (r.id || '').toLowerCase();
+        var title = (r.title || '').toLowerCase();
+
+        if (!activeQuery) return 4;
+        if (id === activeQuery || title === activeQuery) return 0;
+        if (id.indexOf(activeQuery) === 0) return 1;
+        if (title.indexOf(activeQuery) === 0) return 2;
+        if (title.indexOf(activeQuery) > 0 || id.indexOf(activeQuery) > 0) return 3;
+        return 4;
+    }
+
+    function highlightText(text, query) {
+        var raw = text || '';
+        if (!query) return esc(raw);
+
+        var lower = raw.toLowerCase();
+        var matchAt = lower.indexOf(query);
+        if (matchAt < 0) return esc(raw);
+
+        var before = esc(raw.slice(0, matchAt));
+        var hit = esc(raw.slice(matchAt, matchAt + query.length));
+        var after = esc(raw.slice(matchAt + query.length));
+        return before + '<mark class="ps-hit">' + hit + '</mark>' + after;
+    }
 
     // ── Recent searches ────────────────────────────────────────────────────
     function renderRecent() {
@@ -577,11 +622,13 @@
         var currentQ = searchInput ? searchInput.value.trim() : '';
         if (s.inflightQuery !== null && s.inflightQuery !== currentQ) {
             s.inflightQuery = null;
+            s.inflightRequestId = 0;
             return;
         }
 
         var cacheKey = s.inflightQuery || currentQ;
         s.inflightQuery = null;
+        s.inflightRequestId = 0;
 
         if (cacheKey.length >= 2) {
             var cache = parentWin.__ps.cache;

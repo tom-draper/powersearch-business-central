@@ -185,3 +185,14 @@ pageextension 50120 "PS Purchase Order Card" extends "Purchase Order"
         }
     }
 }
+
+pageextension 50122 "PS Sales Invoice Card" extends "Sales Invoice"
+{
+    layout
+    {
+        addfirst(factboxes)
+        {
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
+        }
+    }
+}
