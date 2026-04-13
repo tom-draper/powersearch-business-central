@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  This file is the generated translation template for PowerSearch for Business Central.
+
+  HOW TO USE:
+  1. Run "AL: Generate XLIFF Files" in VS Code (AL Language extension) to regenerate
+     this file from the current AL source — the IDs below are compiler-assigned.
+  2. Copy this file and rename it for each target language, e.g.:
+       PowerSearch.BusinessCentral.de-DE.xlf   (German)
+       PowerSearch.BusinessCentral.nl-NL.xlf   (Dutch)
+       PowerSearch.BusinessCentral.fr-FR.xlf   (French)
+  3. Translate the <target> element in each <trans-unit> in the language-specific file.
+  4. The AL compiler picks up all .xlf files in this folder automatically.
+
+  The trans-units below cover the key user-facing strings. Regenerate after any
+  Caption or Label change in AL source.
+-->
+<xliff version="1.2"
+       xmlns="urn:oasis:names:tc:xliff:document:1.2"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US"
+        original="PowerSearch.BusinessCentral" tool-id="AL Compiler">
+    <body>
+      <group id="body">
+        <!-- Table: PowerSearch Setup -->
+        <trans-unit id="Table 50100 - Field 10 - Property Caption" translate="yes" xml:space="preserve">
+          <source>Max Results Per Type</source>
+          <target>Max Results Per Type</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Max Results Per Type - Property Caption</note>
+        </trans-unit>
+
+        <!-- Page: PowerSearch Setup -->
+        <trans-unit id="Page 50101 - Property Caption" translate="yes" xml:space="preserve">
+          <source>PowerSearch Setup</source>
+          <target>PowerSearch Setup</target>
+        </trans-unit>
+        <trans-unit id="Page 50101 - Group EntityTypes - Property Caption" translate="yes" xml:space="preserve">
+          <source>Entity Types to Search</source>
+          <target>Entity Types to Search</target>
+        </trans-unit>
+
+        <!-- Permission sets -->
+        <trans-unit id="PermissionSet 50100 - Property Caption" translate="yes" xml:space="preserve">
+          <source>PowerSearch - User</source>
+          <target>PowerSearch - User</target>
+        </trans-unit>
+        <trans-unit id="PermissionSet 50101 - Property Caption" translate="yes" xml:space="preserve">
+          <source>PowerSearch - Admin</source>
+          <target>PowerSearch - Admin</target>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

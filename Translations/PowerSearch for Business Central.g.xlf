@@ -1,0 +1,174 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="PowerSearch for Business Central">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 3862216370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch Setup</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 2025988803 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maximum number of results to return per entity type (1–25). Default is 5.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Max Results Per Type - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 2025988803 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Max Results Per Type</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Max Results Per Type - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1663593181 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Primary Key</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Primary Key - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1936533486 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Bank Accounts</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Bank Accounts - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1649523711 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Contacts</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Contacts - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3252011259 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Customers</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Customers - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3919214524 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search G/L Accounts</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search G/L Accounts - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3164454476 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Items</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Items - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1335114142 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Projects / Jobs</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Jobs - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3721278505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Purchase Invoices</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Purchase Invoices - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3833731052 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Purchase Orders</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Purchase Orders - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1614567064 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Sales Invoices</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Sales Invoices - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1729800157 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Sales Orders</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Sales Orders - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3629642851 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Vendors</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Vendors - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3062182258 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Part - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch Setup</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 2921788172 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entity Types to Search</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control EntityTypes - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1936533486 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include bank accounts in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Bank Accounts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1649523711 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include CRM contacts in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Contacts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3252011259 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include customers in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Customers - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3919214524 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include general ledger accounts in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search G/L Accounts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3164454476 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include items/products in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Items - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1335114142 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include projects / jobs in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Jobs - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3721278505 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted purchase invoices in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Purchase Invoices - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3833731052 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include open purchase orders in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Purchase Orders - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1614567064 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted sales invoices in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Sales Invoices - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1729800157 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include open sales orders in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Sales Orders - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3629642851 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include vendors in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Vendors - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 2445482498 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>General</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control General - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 2025988803 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Maximum number of results returned per entity type (1–25). Increase this if users regularly need to see more matches.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Max Results Per Type - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 740328427 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch - Admin</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet PS-ADMIN - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PermissionSet 2307225985 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch - User</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PermissionSet PS-USER - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

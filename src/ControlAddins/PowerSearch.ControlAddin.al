@@ -23,12 +23,18 @@ controladdin PowerSearch
     event OnSearch(Query: Text);
 
     /// Fired when the user picks a result.
-    /// RecordType: 'Customer' | 'Vendor' | 'Item' | 'SalesOrder' | 'PurchaseOrder' | 'GLAccount'
+    /// RecordType: 'Customer' | 'Vendor' | 'Item' | 'Contact' |
+    ///             'SalesOrder' | 'PurchaseOrder' | 'SalesInvoice' | 'PurchaseInvoice' |
+    ///             'GLAccount' | 'BankAccount' | 'Job'
     event OnNavigate(RecordType: Text; RecordId: Text);
 
     // ── Procedures  (AL → JavaScript) ──────────────────────────────────────
     /// Push search results JSON to the UI.
     procedure SetSearchResults(ResultsJson: Text);
+
+    /// Push the user's recent search history (JSON array of strings) to the UI.
+    /// Called once on ControlReady so the overlay can show recents before the first query.
+    procedure SetRecentSearches(RecentJson: Text);
 
     /// Programmatically open the search overlay.
     procedure ShowSearch();

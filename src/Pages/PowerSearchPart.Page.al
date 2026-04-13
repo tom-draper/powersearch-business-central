@@ -6,14 +6,18 @@ using Microsoft.Inventory.Item;
 using Microsoft.Sales.Document;
 using Microsoft.Purchases.Document;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.CRM.Contact;
+using Microsoft.Sales.History;
+using Microsoft.Purchases.History;
+using Microsoft.Bank.BankAccount;
+using Microsoft.Projects.Project.Job;
 
 page 50100 "PowerSearch Part"
 {
     PageType = CardPart;
     ApplicationArea = All;
     Caption = 'PowerSearch';
-    // Keep the part invisible — it exists purely to mount the JS addin.
-    // Visible = true;
+    // 1×1 px — all UI is the JS overlay injected into the BC shell.
 
     layout
     {
@@ -23,29 +27,43 @@ page 50100 "PowerSearch Part"
             {
                 ApplicationArea = All;
 
+                /// Addin is mounted: push recent searches so the overlay can show them
+                /// before the user has typed anything.
                 trigger ControlReady()
+                var
+                    RecentSearches: Codeunit "PowerSearch Recent Searches";
                 begin
-                    // Addin is mounted and listening for "/" keystrokes.
+                    CurrPage.SearchAddin.SetRecentSearches(RecentSearches.GetRecentSearches());
                 end;
 
-                /// JS fires this when the user types a search query (debounced).
+                /// JS fires this when the user types a search query (debounced 250 ms).
                 trigger OnSearch(Query: Text)
                 var
                     Engine: Codeunit "PowerSearch Engine";
                     ResultsJson: Text;
                 begin
-                    ResultsJson := Engine.Search(Query, 5);
+                    LastQuery := Query;
+                    ResultsJson := Engine.Search(Query, 0); // 0 = honour setup
                     CurrPage.SearchAddin.SetSearchResults(ResultsJson);
                 end;
 
                 /// JS fires this when the user selects a result.
                 trigger OnNavigate(RecordType: Text; RecordId: Text)
+                var
+                    RecentSearches: Codeunit "PowerSearch Recent Searches";
+                    Telemetry: Codeunit "PowerSearch Telemetry";
                 begin
+                    if LastQuery <> '' then
+                        RecentSearches.AddRecentSearch(LastQuery);
+                    Telemetry.LogNavigate(RecordType);
                     NavigateTo(RecordType, RecordId);
                 end;
             }
         }
     }
+
+    var
+        LastQuery: Text;
 
     local procedure NavigateTo(RecordType: Text; RecordId: Text)
     var
@@ -55,6 +73,11 @@ page 50100 "PowerSearch Part"
         SalesHeader: Record "Sales Header";
         PurchaseHeader: Record "Purchase Header";
         GLAccount: Record "G/L Account";
+        Contact: Record Contact;
+        SalesInvHeader: Record "Sales Invoice Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        BankAccount: Record "Bank Account";
+        Job: Record Job;
     begin
         case RecordType of
             'Customer':
@@ -68,6 +91,10 @@ page 50100 "PowerSearch Part"
             'Item':
                 if Item.Get(RecordId) then
                     Page.Run(Page::"Item Card", Item);
+
+            'Contact':
+                if Contact.Get(RecordId) then
+                    Page.Run(Page::"Contact Card", Contact);
 
             'SalesOrder':
                 begin
@@ -85,9 +112,34 @@ page 50100 "PowerSearch Part"
                         Page.Run(Page::"Purchase Order", PurchaseHeader);
                 end;
 
+            'SalesInvoice':
+                begin
+                    SalesInvHeader.SetRange("No.", RecordId);
+                    if SalesInvHeader.FindFirst() then
+                        Page.Run(Page::"Posted Sales Invoice", SalesInvHeader);
+                end;
+
+            'PurchaseInvoice':
+                begin
+                    PurchInvHeader.SetRange("No.", RecordId);
+                    if PurchInvHeader.FindFirst() then
+                        Page.Run(Page::"Posted Purchase Invoice", PurchInvHeader);
+                end;
+
             'GLAccount':
                 if GLAccount.Get(RecordId) then
                     Page.Run(Page::"G/L Account Card", GLAccount);
+
+            'BankAccount':
+                if BankAccount.Get(RecordId) then
+                    Page.Run(Page::"Bank Account Card", BankAccount);
+
+            'Job':
+                begin
+                    Job.SetRange("No.", RecordId);
+                    if Job.FindFirst() then
+                        Page.Run(Page::"Job Card", Job);
+                end;
         end;
     end;
 }

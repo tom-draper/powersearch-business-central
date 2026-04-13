@@ -1,10 +1,10 @@
 {
   "id": "ef04d07c-313a-4d2c-8996-b3cea61a6a49",
   "name": "PowerSearch for Business Central",
-  "publisher": "Default Publisher",
+  "publisher": "Tom Draper",
   "version": "1.0.0.0",
-  "brief": "",
-  "description": "",
+  "brief": "Spotlight-style keyboard search across your Business Central data.",
+  "description": "Press / anywhere in Business Central to open a fast, keyboard-driven search overlay. Search customers, vendors, items, orders, invoices, contacts, bank accounts, projects, and G/L accounts in one place. Navigate to any record instantly without leaving your current context.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -27,6 +27,7 @@
   },
   "runtime": "16.0",
   "features": [
-    "NoImplicitWith"
+    "NoImplicitWith",
+    "TranslationFile"
   ]
 }
