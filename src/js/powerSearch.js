@@ -3,34 +3,18 @@
  * Injects a global / -triggered search overlay into the BC web client.
  *
  * Features:
- *  - Dark mode via CSS custom properties + prefers-color-scheme
  *  - Recent searches (pushed from AL via SetRecentSearches)
  *  - 8-second search timeout with error feedback
  *  - Score-based result ranking within each group
- *  - 11 entity types: Customer, Vendor, Item, Contact, SalesOrder,
- *    PurchaseOrder, SalesInvoice, PurchaseInvoice, GLAccount, BankAccount, Job
+ *  - 12 entity types + Navigation
  */
 (function () {
     'use strict';
 
-    // ── State ──────────────────────────────────────────────────────────────
-    var isVisible = false;
-    var selectedIndex = -1;
-    var results = [];
-    var recentSearches = [];
-    var debounceTimer = null;
-    var searchTimeoutTimer = null;
-    // The query string sent to AL in the most recent OnSearch call.
-    // Used by SetSearchResults to cache results against the correct key and to
-    // discard responses that arrived after the user cleared the input.
-    var inflightQuery = null;
-
-    // Client-side query cache — keyed by trimmed query string, capped at 10 entries.
-    // Stored on parentWin.__ps.cache so it survives addin re-initialisation on
-    // page navigation (the new addin instance inherits the same populated cache).
+    // ── Constants ──────────────────────────────────────────────────────────
     var CACHE_MAX = 10;
 
-    // Escape the addin iframe and operate in the BC shell document.
+    // ── Parent document / window ───────────────────────────────────────────
     var parentDoc;
     var parentWin;
     try {
@@ -41,24 +25,55 @@
         parentWin = window;
     }
 
+    // ── Shared mutable state ───────────────────────────────────────────────
+    // BC loads a fresh addin iframe on every page navigation.  Without shared
+    // state the old addin's event handlers (keydown, input) set inflightQuery
+    // while the new addin's SetSearchResults fires with all locals at their
+    // initial values — resultsContainer is undefined and results are dropped.
+    //
+    // Storing mutable state on parentWin.__ps._s means every instance reads
+    // and writes the same object regardless of which closure is executing.
+    var s; // assigned in init() to parentWin.__ps._s
+
+    // ── Per-instance locals ────────────────────────────────────────────────
+    // debounceTimer stays local: only the addin whose input listener is active
+    // (always the first one that created the overlay) uses it.
+    var debounceTimer = null;
     var overlay, searchInput, resultsContainer, statusEl;
 
     // ── Bootstrap ──────────────────────────────────────────────────────────
     function init() {
-        // Always (re-)register this addin instance as the active AL bridge.
-        // When the user navigates to a new page a fresh addin loads and takes
-        // ownership, so InvokeExtensibilityMethod is always called from the
-        // currently active AL page context.
         if (!parentWin.__ps) parentWin.__ps = {};
+
+        // Always re-register this instance as the active AL bridge so
+        // InvokeExtensibilityMethod is called from the current page context.
         parentWin.__ps.invoke = function (method, args) {
             Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(method, args);
         };
-        // Ensure cache map exists (may already be populated from prior page).
+
+        // Query cache survives page navigation.
         if (!parentWin.__ps.cache) parentWin.__ps.cache = { keys: [], map: {} };
 
+        // Initialise or adopt shared state.
+        if (!parentWin.__ps._s) {
+            parentWin.__ps._s = {
+                isVisible:         false,
+                results:           [],
+                selectedIndex:     -1,
+                inflightQuery:     null,
+                searchTimeoutTimer: null,
+                recentSearches:    []
+            };
+        }
+        s = parentWin.__ps._s;
+
+        // Always grab DOM refs so this instance can render results even when
+        // the overlay was created by an earlier addin on a previous page load.
         if (parentDoc.getElementById('ps-overlay')) {
-            // Overlay already in the shell DOM from an earlier addin instance.
-            // Fire ControlReady so AL pushes fresh recent searches to this instance.
+            overlay          = parentDoc.getElementById('ps-overlay');
+            searchInput      = parentDoc.getElementById('ps-input');
+            resultsContainer = parentDoc.getElementById('ps-results');
+            statusEl         = parentDoc.getElementById('ps-status');
             Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
             return;
         }
@@ -66,7 +81,6 @@
         injectStyles();
         injectHTML();
         bindEvents();
-
         Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
     }
 
@@ -244,21 +258,19 @@
     }
 
     function onGlobalKey(e) {
-        if (e.key === 'Escape' && isVisible) {
+        if (e.key === 'Escape' && s.isVisible) {
             e.stopPropagation();
             e.preventDefault();
             hide();
             return;
         }
-        // Ctrl+/ opens from anywhere — including when an input has focus.
-        if (e.key === '/' && e.ctrlKey && !isVisible) {
+        if (e.key === '/' && e.ctrlKey && !s.isVisible) {
             e.stopPropagation();
             e.preventDefault();
             show();
             return;
         }
-        // Bare / opens only when focus is not in an editable element.
-        if (e.key === '/' && !e.ctrlKey && !isVisible && !isEditable(e.target)) {
+        if (e.key === '/' && !e.ctrlKey && !s.isVisible && !isEditable(e.target)) {
             e.stopPropagation();
             e.preventDefault();
             show();
@@ -276,7 +288,7 @@
 
     function onInput() {
         clearTimeout(debounceTimer);
-        clearTimeout(searchTimeoutTimer);
+        clearTimeout(s.searchTimeoutTimer);
 
         var q = searchInput.value.trim();
 
@@ -298,15 +310,13 @@
             return;
         }
 
-        showLoading();
-
         debounceTimer = setTimeout(function () {
-            inflightQuery = q;
+            showLoading();
+            s.inflightQuery = q;
             parentWin.__ps.invoke('OnSearch', [q]);
 
-            // If AL doesn't respond within 8 seconds, show an error.
-            searchTimeoutTimer = setTimeout(function () {
-                inflightQuery = null;
+            s.searchTimeoutTimer = setTimeout(function () {
+                s.inflightQuery = null;
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
                     ' Search timed out. Please try again.</div>';
@@ -323,34 +333,33 @@
 
     // ── Show / Hide ────────────────────────────────────────────────────────
     function show() {
-        if (isVisible) return;
-        isVisible = true;
-        results = [];
-        selectedIndex = -1;
+        if (s.isVisible) return;
+        s.isVisible = true;
+        s.results = [];
+        s.selectedIndex = -1;
         searchInput.value = '';
         setStatus('');
         renderEmpty();
         overlay.classList.add('ps-visible');
         setTimeout(function () { searchInput.focus(); }, 30);
-        // Clear the query cache on each new open — data may have changed since
-        // the last session, and the cache is only useful within a single session.
+        // Clear cache on each open so stale data from a previous session isn't served.
         if (parentWin.__ps && parentWin.__ps.cache) {
             parentWin.__ps.cache = { keys: [], map: {} };
         }
     }
 
     function hide() {
-        if (!isVisible) return;
-        isVisible = false;
+        if (!s.isVisible) return;
+        s.isVisible = false;
         clearTimeout(debounceTimer);
-        clearTimeout(searchTimeoutTimer);
-        inflightQuery = null;
+        clearTimeout(s.searchTimeoutTimer);
+        s.inflightQuery = null;
         overlay.classList.remove('ps-visible');
         searchInput.blur();
     }
 
     function renderEmpty() {
-        if (recentSearches.length > 0) {
+        if (s.recentSearches.length > 0) {
             renderRecent();
         } else {
             resultsContainer.innerHTML =
@@ -367,18 +376,18 @@
     }
 
     function renderResults(data) {
-        clearTimeout(searchTimeoutTimer);
-        results = data;
-        selectedIndex = results.length > 0 ? 0 : -1;
+        clearTimeout(s.searchTimeoutTimer);
+        s.results = data;
+        s.selectedIndex = s.results.length > 0 ? 0 : -1;
 
-        if (results.length === 0) {
+        if (s.results.length === 0) {
             setStatus('No results');
             resultsContainer.innerHTML =
                 '<div class="ps-empty">' + iconEmpty() + ' No results found</div>';
             return;
         }
 
-        setStatus(results.length + ' result' + (results.length !== 1 ? 's' : ''));
+        setStatus(s.results.length + ' result' + (s.results.length !== 1 ? 's' : ''));
 
         var order = [
             'Navigation',
@@ -393,54 +402,54 @@
             SalesInvoice: 'Sales Invoices', PurchaseInvoice: 'Purchase Invoices',
             GLAccount: 'G/L Accounts', BankAccount: 'Bank Accounts', Job: 'Projects / Jobs'
         };
+        var TOP_RESULTS_COUNT = 5;
 
-        // Group by type
+        // Group by type, sorted by score descending.
         var groups = {};
-        results.forEach(function (r) {
+        data.forEach(function (r) {
             if (!groups[r.type]) groups[r.type] = [];
             groups[r.type].push(r);
         });
+        order.forEach(function (type) {
+            if (groups[type]) groups[type].sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+        });
 
-        // Sort each group by score descending
+        // Top results: highest score across all types, tie-break by type order then title.
+        var topResults = data.slice().sort(function (a, b) {
+            var d = (b.score || 0) - (a.score || 0);
+            if (d !== 0) return d;
+            var ao = order.indexOf(a.type), bo = order.indexOf(b.type);
+            if (ao !== bo) return ao - bo;
+            return (a.title || '').localeCompare(b.title || '');
+        }).slice(0, Math.min(TOP_RESULTS_COUNT, data.length));
+
+        var topKeys = {};
+        topResults.forEach(function (r) { topKeys[rKey(r)] = true; });
+
+        // Rebuild results array in display order for keyboard nav.
+        s.results = [];
+        topResults.forEach(function (r) { s.results.push(r); });
         order.forEach(function (type) {
             if (groups[type]) {
-                groups[type].sort(function (a, b) {
-                    return (b.score || 0) - (a.score || 0);
+                groups[type].forEach(function (r) {
+                    if (!topKeys[rKey(r)]) s.results.push(r);
                 });
             }
         });
-
-        // Rebuild results array in display order (for keyboard nav)
-        results = [];
-        order.forEach(function (type) {
-            if (groups[type]) {
-                groups[type].forEach(function (r) { results.push(r); });
-            }
-        });
-        selectedIndex = results.length > 0 ? 0 : -1;
+        s.selectedIndex = s.results.length > 0 ? 0 : -1;
 
         var html = '';
+        if (topResults.length > 0) {
+            html += '<div class="ps-group"><div class="ps-group-header">Top Results</div>';
+            topResults.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel); });
+            html += '</div>';
+        }
         order.forEach(function (type) {
             if (!groups[type]) return;
-            var typeKey = type.toLowerCase();
-            html += '<div class="ps-group">';
-            html += '<div class="ps-group-header">' + (typeLabel[type] || type) + '</div>';
-            groups[type].forEach(function (r) {
-                var idx = results.indexOf(r);
-                html += '<div class="ps-result' + (idx === 0 ? ' ps-selected' : '') +
-                        '" data-index="' + idx + '">';
-                html += '<div class="ps-result-icon ps-icon-' + typeKey + '">' +
-                        typeIcon(type) + '</div>';
-                html += '<div class="ps-result-body">';
-                html += '<div class="ps-result-title">' + esc(r.title) + '</div>';
-                if (r.subtitle) {
-                    html += '<div class="ps-result-sub">' + esc(r.subtitle) + '</div>';
-                }
-                html += '</div>';
-                html += '<span class="ps-badge ps-badge-' + typeKey + '">' +
-                        (typeLabel[type] || type) + '</span>';
-                html += '</div>';
-            });
+            var rows = groups[type].filter(function (r) { return !topKeys[rKey(r)]; });
+            if (!rows.length) return;
+            html += '<div class="ps-group"><div class="ps-group-header">' + (typeLabel[type] || type) + '</div>';
+            rows.forEach(function (r) { html += renderRow(r, s.results.indexOf(r), typeLabel); });
             html += '</div>';
         });
 
@@ -448,7 +457,7 @@
 
         parentDoc.querySelectorAll('#ps-results .ps-result').forEach(function (el) {
             el.addEventListener('click', function () {
-                navigate(results[parseInt(el.dataset.index, 10)]);
+                navigate(s.results[parseInt(el.dataset.index, 10)]);
             });
             el.addEventListener('mouseenter', function () {
                 setSelected(parseInt(el.dataset.index, 10));
@@ -456,17 +465,28 @@
         });
     }
 
+    function renderRow(r, idx, typeLabel) {
+        var tk = (r.type || '').toLowerCase();
+        return '<div class="ps-result' + (idx === 0 ? ' ps-selected' : '') + '" data-index="' + idx + '">' +
+            '<div class="ps-result-icon ps-icon-' + tk + '">' + typeIcon(r.type) + '</div>' +
+            '<div class="ps-result-body">' +
+            '<div class="ps-result-title">' + esc(r.title) + '</div>' +
+            (r.subtitle ? '<div class="ps-result-sub">' + esc(r.subtitle) + '</div>' : '') +
+            '</div>' +
+            '<span class="ps-badge ps-badge-' + tk + '">' + (typeLabel[r.type] || r.type) + '</span>' +
+            '</div>';
+    }
+
+    function rKey(r) { return (r.type || '') + '|' + (r.id || ''); }
+
     // ── Recent searches ────────────────────────────────────────────────────
     function renderRecent() {
-        var html = '<div class="ps-group">';
-        html += '<div class="ps-group-header">Recent Searches</div>';
-        recentSearches.forEach(function (q) {
-            html += '<div class="ps-recent-item" data-query="' + esc(q) + '">';
-            html += '<div class="ps-result-icon ps-icon-recent">' + iconClock() + '</div>';
-            html += '<div class="ps-result-body">';
-            html += '<div class="ps-result-title">' + esc(q) + '</div>';
-            html += '</div>';
-            html += '</div>';
+        var html = '<div class="ps-group"><div class="ps-group-header">Recent Searches</div>';
+        s.recentSearches.forEach(function (q) {
+            html += '<div class="ps-recent-item" data-query="' + esc(q) + '">' +
+                '<div class="ps-result-icon ps-icon-recent">' + iconClock() + '</div>' +
+                '<div class="ps-result-body"><div class="ps-result-title">' + esc(q) + '</div></div>' +
+                '</div>';
         });
         html += '</div>';
         resultsContainer.innerHTML = html;
@@ -482,12 +502,12 @@
 
     // ── Keyboard navigation ────────────────────────────────────────────────
     function moveSelection(delta) {
-        if (results.length === 0) return;
-        setSelected((selectedIndex + delta + results.length) % results.length);
+        if (!s.results.length) return;
+        setSelected((s.selectedIndex + delta + s.results.length) % s.results.length);
     }
 
     function setSelected(idx) {
-        selectedIndex = idx;
+        s.selectedIndex = idx;
         parentDoc.querySelectorAll('#ps-results .ps-result').forEach(function (el) {
             var match = parseInt(el.dataset.index, 10) === idx;
             el.classList.toggle('ps-selected', match);
@@ -496,8 +516,8 @@
     }
 
     function activateSelected() {
-        if (selectedIndex >= 0 && selectedIndex < results.length) {
-            navigate(results[selectedIndex]);
+        if (s.selectedIndex >= 0 && s.selectedIndex < s.results.length) {
+            navigate(s.results[s.selectedIndex]);
         }
     }
 
@@ -525,35 +545,21 @@
     }
 
     var TYPE_ICONS = {
-        Navigation:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
-        Customer:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-        Vendor:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2M8 7V5a2 2 0 0 0-4 0v2"/></svg>',
-        Item:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4.27a2 2 0 0 0 2 0l7-4.27A2 2 0 0 0 21 16z"/></svg>',
-        Contact:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be185d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-        SalesOrder:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
-        PurchaseOrder:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>',
-        SalesInvoice:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>',
-        PurchaseInvoice:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
-        GLAccount:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-        BankAccount:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3730a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 9 12 2 21 9"/><rect x="3" y="9" width="18" height="12" rx="0"/><line x1="3" y1="21" x2="21" y2="21"/><line x1="9" y1="21" x2="9" y2="13"/><line x1="15" y1="21" x2="15" y2="13"/></svg>',
-        Job:
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>',
+        Navigation: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+        Customer:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+        Vendor:     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2M8 7V5a2 2 0 0 0-4 0v2"/></svg>',
+        Item:       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4.27a2 2 0 0 0 2 0l7-4.27A2 2 0 0 0 21 16z"/></svg>',
+        Contact:    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be185d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        SalesOrder: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+        PurchaseOrder: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>',
+        SalesInvoice: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>',
+        PurchaseInvoice: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+        GLAccount:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+        BankAccount: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3730a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 9 12 2 21 9"/><rect x="3" y="9" width="18" height="12" rx="0"/><line x1="3" y1="21" x2="21" y2="21"/><line x1="9" y1="21" x2="9" y2="13"/><line x1="15" y1="21" x2="15" y2="13"/></svg>',
+        Job:        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>',
     };
 
-    function typeIcon(type) {
-        return TYPE_ICONS[type] || TYPE_ICONS.GLAccount;
-    }
+    function typeIcon(type) { return TYPE_ICONS[type] || TYPE_ICONS.GLAccount; }
 
     // ── Helpers ────────────────────────────────────────────────────────────
     function esc(str) {
@@ -562,34 +568,26 @@
         return d.innerHTML;
     }
 
-    // ── Public API called from AL ──────────────────────────────────────────
-    // Names MUST match the `procedure` declarations in PowerSearch.ControlAddin.al
-
+    // ── Public API (called from AL) ────────────────────────────────────────
     window.SetSearchResults = function (json) {
         var data;
         try { data = JSON.parse(json); } catch (e) { data = []; }
 
-        // Discard if the response is for a query that's no longer current
-        // (user typed more while AL was processing the previous request).
+        // Discard late responses that arrived after the user changed the query.
         var currentQ = searchInput ? searchInput.value.trim() : '';
-        if (inflightQuery !== null && inflightQuery !== currentQ) {
-            inflightQuery = null;
+        if (s.inflightQuery !== null && s.inflightQuery !== currentQ) {
+            s.inflightQuery = null;
             return;
         }
 
-        // Cache against the query that triggered this AL call (not the current
-        // input value, which may have changed during the round-trip).
-        var cacheKey = inflightQuery || currentQ;
-        inflightQuery = null;
+        var cacheKey = s.inflightQuery || currentQ;
+        s.inflightQuery = null;
 
         if (cacheKey.length >= 2) {
             var cache = parentWin.__ps.cache;
             if (!Object.prototype.hasOwnProperty.call(cache.map, cacheKey)) {
                 cache.keys.push(cacheKey);
-                // Evict oldest entry when over the limit.
-                if (cache.keys.length > CACHE_MAX) {
-                    delete cache.map[cache.keys.shift()];
-                }
+                if (cache.keys.length > CACHE_MAX) delete cache.map[cache.keys.shift()];
             }
             cache.map[cacheKey] = data;
         }
@@ -599,11 +597,8 @@
 
     window.SetRecentSearches = function (json) {
         if (!parentWin.__ps) parentWin.__ps = {};
-        try { parentWin.__ps.recentSearches = JSON.parse(json); } catch (e) { parentWin.__ps.recentSearches = []; }
-        recentSearches = parentWin.__ps.recentSearches;
-        if (isVisible && searchInput && searchInput.value.trim() === '') {
-            renderEmpty();
-        }
+        try { s.recentSearches = JSON.parse(json); } catch (e) { s.recentSearches = []; }
+        if (s.isVisible && searchInput && searchInput.value.trim() === '') renderEmpty();
     };
 
     window.ShowSearch = function () { show(); };

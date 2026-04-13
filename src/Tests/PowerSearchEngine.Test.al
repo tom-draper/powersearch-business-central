@@ -18,6 +18,7 @@ codeunit 50103 "PowerSearch Engine Tests"
         Engine: Codeunit "PowerSearch Engine";
         Result: Text;
     begin
+        ResetSetupToDefaults();
         Result := Engine.Search('', 5);
         AssertEqual('[]', Result, 'Empty query should return []');
     end;
@@ -28,6 +29,7 @@ codeunit 50103 "PowerSearch Engine Tests"
         Engine: Codeunit "PowerSearch Engine";
         Result: Text;
     begin
+        ResetSetupToDefaults();
         Result := Engine.Search('A', 5);
         AssertEqual('[]', Result, 'Single-character query should return []');
     end;
@@ -39,6 +41,7 @@ codeunit 50103 "PowerSearch Engine Tests"
         Result: Text;
         ResultArray: JsonArray;
     begin
+        ResetSetupToDefaults();
         Result := Engine.Search('ab', 5);
         if not ResultArray.ReadFrom(Result) then
             Error('Two-character query must return valid JSON array. Got: %1', Result);
@@ -52,6 +55,7 @@ codeunit 50103 "PowerSearch Engine Tests"
         ResultArray: JsonArray;
     begin
         // 0 should not crash; engine falls back to setup / default of 5
+        ResetSetupToDefaults();
         Result := Engine.Search('test', 0);
         if not ResultArray.ReadFrom(Result) then
             Error('MaxPerType=0 must return valid JSON array. Got: %1', Result);
@@ -64,23 +68,39 @@ codeunit 50103 "PowerSearch Engine Tests"
         Result: Text;
         ResultArray: JsonArray;
     begin
+        ResetSetupToDefaults();
         Result := Engine.Search('test', -1);
         if not ResultArray.ReadFrom(Result) then
             Error('MaxPerType=-1 must return valid JSON array. Got: %1', Result);
     end;
 
     [Test]
-    procedure ResultsCapAtMaxPerType()
+    procedure NavigationQueryReturnsNavigationResults()
     var
         Engine: Codeunit "PowerSearch Engine";
         Result: Text;
         ResultArray: JsonArray;
     begin
-        // With MaxPerType=1 the total results across all types must be ≤ number of enabled types.
-        // We can't assert an exact count without known data, but we can verify the JSON is valid.
-        Result := Engine.Search('a', 1);
+        SetNavigationOnlySetup(5);
+        Result := Engine.Search('sales', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Navigation query must return valid JSON array. Got: %1', Result);
+        if CountResultsByType(ResultArray, 'Navigation') = 0 then
+            Error('Expected at least one navigation result for query "sales". Got: %1', Result);
+    end;
+
+    [Test]
+    procedure NavigationResultsCapAtMaxPerType()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetNavigationOnlySetup(1);
+        Result := Engine.Search('sales', 1);
         if not ResultArray.ReadFrom(Result) then
             Error('MaxPerType=1 must return valid JSON array. Got: %1', Result);
+        AssertEqual('1', Format(ResultArray.Count()), 'Navigation-only search should cap total results at MaxPerType');
     end;
 
     // ── Recent searches boundary conditions ───────────────────────────────
@@ -122,5 +142,64 @@ codeunit 50103 "PowerSearch Engine Tests"
     begin
         if Expected <> Actual then
             Error('Assertion failed: %1\nExpected: %2\nActual:   %3', Message, Expected, Actual);
+    end;
+
+    local procedure ResetSetupToDefaults()
+    var
+        Setup: Record "PowerSearch Setup";
+    begin
+        Setup := Setup.GetOrCreate();
+        Setup."Max Results Per Type" := 5;
+        Setup."Search Customers" := true;
+        Setup."Search Vendors" := true;
+        Setup."Search Items" := true;
+        Setup."Search Sales Orders" := true;
+        Setup."Search Purchase Orders" := true;
+        Setup."Search G/L Accounts" := true;
+        Setup."Search Contacts" := true;
+        Setup."Search Sales Invoices" := true;
+        Setup."Search Purchase Invoices" := true;
+        Setup."Search Bank Accounts" := true;
+        Setup."Search Jobs" := true;
+        Setup."Search Navigation" := true;
+        Setup.Modify();
+    end;
+
+    local procedure SetNavigationOnlySetup(MaxResults: Integer)
+    var
+        Setup: Record "PowerSearch Setup";
+    begin
+        Setup := Setup.GetOrCreate();
+        Setup."Max Results Per Type" := MaxResults;
+        Setup."Search Customers" := false;
+        Setup."Search Vendors" := false;
+        Setup."Search Items" := false;
+        Setup."Search Sales Orders" := false;
+        Setup."Search Purchase Orders" := false;
+        Setup."Search G/L Accounts" := false;
+        Setup."Search Contacts" := false;
+        Setup."Search Sales Invoices" := false;
+        Setup."Search Purchase Invoices" := false;
+        Setup."Search Bank Accounts" := false;
+        Setup."Search Jobs" := false;
+        Setup."Search Navigation" := true;
+        Setup.Modify();
+    end;
+
+    local procedure CountResultsByType(ResultArray: JsonArray; ResultType: Text): Integer
+    var
+        ResultToken: JsonToken;
+        FieldToken: JsonToken;
+        i: Integer;
+        Matches: Integer;
+    begin
+        for i := 0 to ResultArray.Count() - 1 do begin
+            ResultArray.Get(i, ResultToken);
+            if ResultToken.AsObject().Get('type', FieldToken) then
+                if FieldToken.AsValue().AsText() = ResultType then
+                    Matches += 1;
+        end;
+
+        exit(Matches);
     end;
 }

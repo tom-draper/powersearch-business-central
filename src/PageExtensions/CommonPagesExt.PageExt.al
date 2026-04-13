@@ -12,9 +12,10 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
 
-// Embeds the (invisible) PowerSearch part into common list and card pages so the
+// Embeds the PowerSearch part into common list and card pages so the
 // AL↔JS bridge stays active regardless of where the user navigates.
-// Visible = false suppresses the empty FactBox panel while still mounting the addin.
+// The addin is visually invisible via 0×0 dimensions + VerticalShrink/HorizontalShrink
+// on the ControlAddin — do NOT set Visible = false here, that prevents JS from running.
 
 // ── List pages ─────────────────────────────────────────────────────────────
 
@@ -24,7 +25,7 @@ pageextension 50107 "PS Customer List" extends "Customer List"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -35,7 +36,7 @@ pageextension 50108 "PS Vendor List" extends "Vendor List"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -46,7 +47,7 @@ pageextension 50109 "PS Item List" extends "Item List"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -57,7 +58,7 @@ pageextension 50110 "PS Contact List" extends "Contact List"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -68,7 +69,7 @@ pageextension 50111 "PS Sales Orders List" extends "Sales Orders"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -79,7 +80,7 @@ pageextension 50112 "PS Purch. Orders List" extends "Purchase Orders"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -90,7 +91,7 @@ pageextension 50113 "PS Posted Sales Inv List" extends "Posted Sales Invoices"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -101,7 +102,7 @@ pageextension 50114 "PS Posted Purch Inv List" extends "Posted Purchase Invoices
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -112,20 +113,31 @@ pageextension 50115 "PS Chart of Accounts" extends "Chart of Accounts"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
 
 // ── Card pages ─────────────────────────────────────────────────────────────
 
-pageextension 50116 "PS Customer Card" extends "Customer Card"
+pageextension 50116 "PS Contact Card" extends "Contact Card"
 {
     layout
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
+        }
+    }
+}
+
+pageextension 50121 "PS Customer Card" extends "Customer Card"
+{
+    layout
+    {
+        addfirst(factboxes)
+        {
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -136,7 +148,7 @@ pageextension 50117 "PS Vendor Card" extends "Vendor Card"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -147,7 +159,7 @@ pageextension 50118 "PS Item Card" extends "Item Card"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -158,7 +170,7 @@ pageextension 50119 "PS Sales Order Card" extends "Sales Order"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }
@@ -169,7 +181,7 @@ pageextension 50120 "PS Purchase Order Card" extends "Purchase Order"
     {
         addfirst(factboxes)
         {
-            part(PowerSearchPart; "PS Part") { ApplicationArea = All; Visible = false; }
+            part(PowerSearchPart; "PS Part") { ApplicationArea = All; }
         }
     }
 }

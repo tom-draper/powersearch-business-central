@@ -9,3 +9,5 @@
 
 # VS Code launch config (contains tenant ID)
 .vscode/launch.json
+
+.codex

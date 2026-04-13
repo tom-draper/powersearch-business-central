@@ -10,6 +10,18 @@ using Microsoft.CRM.Contact;
 using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.HumanResources.Employee;
+using Microsoft.Foundation.NoSeries;
+using System.Security.User;
+using Microsoft.Finance.Dimension;
+using Microsoft.Finance.Currency;
+using Microsoft.Foundation.Company;
+using Microsoft.Bank.Reconciliation;
+using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.Inventory.Counting.Journal;
+using Microsoft.Inventory.Transfer;
+using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Location;
 using Microsoft.Bank.Ledger;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Purchases.Payables;
@@ -39,7 +51,10 @@ codeunit 50100 "PowerSearch Engine"
             MaxPerType := Setup."Max Results Per Type";
         if MaxPerType <= 0 then
             MaxPerType := 5;
+        if MaxPerType > 25 then
+            MaxPerType := 25;
 
+        if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -79,6 +94,7 @@ codeunit 50100 "PowerSearch Engine"
         Setup."Search Purchase Invoices" := true;
         Setup."Search Bank Accounts" := true;
         Setup."Search Jobs" := true;
+        Setup."Search Navigation" := true;
     end;
 
     /// Score a result for relevance ranking (higher = more relevant).
@@ -104,7 +120,9 @@ codeunit 50100 "PowerSearch Engine"
     var
         Customer: Record Customer;
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         Customer.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", "E-Mail", Contact);
         Customer.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -118,22 +136,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if Customer.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Customer');
                 Obj.Add('id', Customer."No.");
                 Obj.Add('title', Customer.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Customer.City, Customer."Country/Region Code"));
-                Obj.Add('score', CalcScore(Customer."No.", Customer.Name, Query));
-                Results.Add(Obj);
-            until (Customer.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Customer."No.", Customer.Name, Query));
+            until Customer.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchVendors(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         Vendor: Record Vendor;
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         Vendor.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", Contact);
         Vendor.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -146,22 +166,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if Vendor.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Vendor');
                 Obj.Add('id', Vendor."No.");
                 Obj.Add('title', Vendor.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Vendor.City, Vendor."Country/Region Code"));
-                Obj.Add('score', CalcScore(Vendor."No.", Vendor.Name, Query));
-                Results.Add(Obj);
-            until (Vendor.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Vendor."No.", Vendor.Name, Query));
+            until Vendor.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchItems(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         Item: Record Item;
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         Item.SetLoadFields("No.", Description, "Description 2", "Vendor Item No.", "Base Unit of Measure");
         Item.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -174,22 +196,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if Item.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Item');
                 Obj.Add('id', Item."No.");
                 Obj.Add('title', Item.Description);
                 Obj.Add('subtitle', Item."No." + ' · ' + Format(Item."Base Unit of Measure"));
-                Obj.Add('score', CalcScore(Item."No.", Item.Description, Query));
-                Results.Add(Obj);
-            until (Item.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Item."No.", Item.Description, Query));
+            until Item.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchContacts(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         Contact: Record Contact;
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         Contact.SetLoadFields("No.", Name, "Phone No.", "E-Mail", "Company Name");
         Contact.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -202,22 +226,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if Contact.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Contact');
                 Obj.Add('id', Contact."No.");
                 Obj.Add('title', Contact.Name);
                 Obj.Add('subtitle', BuildContactSubtitle(Contact."Company Name", Contact."Phone No."));
-                Obj.Add('score', CalcScore(Contact."No.", Contact.Name, Query));
-                Results.Add(Obj);
-            until (Contact.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Contact."No.", Contact.Name, Query));
+            until Contact.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchSalesOrders(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         SalesHeader: Record "Sales Header";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         SalesHeader.SetLoadFields("No.", "Document Type", "Sell-to Customer Name", "External Document No.");
         SalesHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -230,22 +256,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if SalesHeader.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'SalesOrder');
                 Obj.Add('id', SalesHeader."No.");
                 Obj.Add('title', 'SO ' + SalesHeader."No.");
                 Obj.Add('subtitle', SalesHeader."Sell-to Customer Name");
-                Obj.Add('score', CalcScore(SalesHeader."No.", SalesHeader."Sell-to Customer Name", Query));
-                Results.Add(Obj);
-            until (SalesHeader.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesHeader."No.", SalesHeader."Sell-to Customer Name", Query));
+            until SalesHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchPurchaseOrders(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         PurchaseHeader: Record "Purchase Header";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         PurchaseHeader.SetLoadFields("No.", "Document Type", "Buy-from Vendor Name", "Vendor Order No.");
         PurchaseHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -258,22 +286,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if PurchaseHeader.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PurchaseOrder');
                 Obj.Add('id', PurchaseHeader."No.");
                 Obj.Add('title', 'PO ' + PurchaseHeader."No.");
                 Obj.Add('subtitle', PurchaseHeader."Buy-from Vendor Name");
-                Obj.Add('score', CalcScore(PurchaseHeader."No.", PurchaseHeader."Buy-from Vendor Name", Query));
-                Results.Add(Obj);
-            until (PurchaseHeader.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchaseHeader."No.", PurchaseHeader."Buy-from Vendor Name", Query));
+            until PurchaseHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchSalesInvoices(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         SalesInvHeader: Record "Sales Invoice Header";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         SalesInvHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -285,22 +315,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if SalesInvHeader.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'SalesInvoice');
                 Obj.Add('id', SalesInvHeader."No.");
                 Obj.Add('title', 'SI ' + SalesInvHeader."No.");
                 Obj.Add('subtitle', SalesInvHeader."Sell-to Customer Name");
-                Obj.Add('score', CalcScore(SalesInvHeader."No.", SalesInvHeader."Sell-to Customer Name", Query));
-                Results.Add(Obj);
-            until (SalesInvHeader.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesInvHeader."No.", SalesInvHeader."Sell-to Customer Name", Query));
+            until SalesInvHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchPurchaseInvoices(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         PurchInvHeader: Record "Purch. Inv. Header";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         PurchInvHeader.SetLoadFields("No.", "Buy-from Vendor Name");
         PurchInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -311,22 +343,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if PurchInvHeader.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PurchaseInvoice');
                 Obj.Add('id', PurchInvHeader."No.");
                 Obj.Add('title', 'PI ' + PurchInvHeader."No.");
                 Obj.Add('subtitle', PurchInvHeader."Buy-from Vendor Name");
-                Obj.Add('score', CalcScore(PurchInvHeader."No.", PurchInvHeader."Buy-from Vendor Name", Query));
-                Results.Add(Obj);
-            until (PurchInvHeader.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchInvHeader."No.", PurchInvHeader."Buy-from Vendor Name", Query));
+            until PurchInvHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchGLAccounts(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         GLAccount: Record "G/L Account";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         GLAccount.SetLoadFields("No.", Name, "Account Type");
         GLAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -337,22 +371,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if GLAccount.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'GLAccount');
                 Obj.Add('id', GLAccount."No.");
                 Obj.Add('title', GLAccount.Name);
                 Obj.Add('subtitle', GLAccount."No." + ' · ' + Format(GLAccount."Account Type"));
-                Obj.Add('score', CalcScore(GLAccount."No.", GLAccount.Name, Query));
-                Results.Add(Obj);
-            until (GLAccount.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(GLAccount."No.", GLAccount.Name, Query));
+            until GLAccount.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchBankAccounts(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         BankAccount: Record "Bank Account";
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         BankAccount.SetLoadFields("No.", Name, "Bank Account No.");
         BankAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -364,22 +400,24 @@ codeunit 50100 "PowerSearch Engine"
 
         if BankAccount.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'BankAccount');
                 Obj.Add('id', BankAccount."No.");
                 Obj.Add('title', BankAccount.Name);
                 Obj.Add('subtitle', BankAccount."Bank Account No.");
-                Obj.Add('score', CalcScore(BankAccount."No.", BankAccount.Name, Query));
-                Results.Add(Obj);
-            until (BankAccount.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(BankAccount."No.", BankAccount.Name, Query));
+            until BankAccount.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchJobs(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         Job: Record Job;
         Obj: JsonObject;
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         Job.SetLoadFields("No.", Description, "Bill-to Name");
         Job.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -391,88 +429,168 @@ codeunit 50100 "PowerSearch Engine"
 
         if Job.FindSet() then
             repeat
-                Count += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Job');
                 Obj.Add('id', Job."No.");
                 Obj.Add('title', Job.Description);
                 Obj.Add('subtitle', BuildJobSubtitle(Job."No.", Job."Bill-to Name"));
-                Obj.Add('score', CalcScore(Job."No.", Job.Description, Query));
-                Results.Add(Obj);
-            until (Job.Next() = 0) or (Count >= MaxResults);
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Job."No.", Job.Description, Query));
+            until Job.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
     local procedure SearchNavigation(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
-        Count: Integer;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
     begin
         // ── Master Data ──────────────────────────────────────────────────────
-        AddNavResult(Page::"Customer List",            'Customers',                     'Master Data', Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Vendor List",              'Vendors',                       'Master Data', Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Item List",                'Items',                         'Master Data', Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Contact List",             'Contacts',                      'Master Data', Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Bank Account List",        'Bank Accounts',                 'Master Data', Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Job List",                 'Projects / Jobs',               'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Customer List",            'Customers',               'Master Data', 'clients client accounts receivable ar debtors buyers',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Vendor List",              'Vendors',                 'Master Data', 'suppliers supplier accounts payable ap creditors sellers payables',                            Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Item List",                'Items',                   'Master Data', 'products product parts part inventory stock articles goods sku catalog',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Contact List",             'Contacts',                'Master Data', 'crm people leads persons directory addresses',                                                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Bank Account List",        'Bank Accounts',           'Master Data', 'banks bank cash treasury',                                                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Job List",                 'Projects / Jobs',         'Master Data', 'projects project jobs engagements contracts work orders tasks',                                Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Sales ────────────────────────────────────────────────────────────
-        AddNavResult(Page::"Sales Orders",             'Sales Orders',                  'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Sales Quotes",             'Sales Quotes',                  'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Sales Invoice",           'Sales Invoices',                'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Sales Credit Memos",       'Sales Credit Memos',            'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Sales Return Orders",      'Sales Return Orders',           'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Sales Shipments",   'Posted Sales Shipments',        'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Sales Invoices",    'Posted Sales Invoices',         'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Sales Credit Memos", 'Posted Sales Credit Memos',   'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Orders",             'Sales Orders',            'Sales',       'customer orders client orders so open orders',                                                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Quotes",             'Sales Quotes',            'Sales',       'quotes quote estimates proposals bids offers tenders',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Invoice",           'Sales Invoices',          'Sales',       'draft invoices open invoices proforma pro forma unposted',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Credit Memos",       'Sales Credit Memos',      'Sales',       'credit notes credits returns adjustments rebates credit memo',                                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Return Orders",       'Sales Return Orders',          'Sales',       'returns rma return authorizations customer returns',                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Blanket Sales Orders",      'Blanket Sales Orders',         'Sales',       'blanket orders frame agreements standing orders long term agreements contract',               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Sales Shipments",    'Posted Sales Shipments',       'Sales',       'deliveries delivery notes shipments despatches dispatches goods out',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Sales Invoices",     'Posted Sales Invoices',        'Sales',       'customer invoices ar invoices billed invoiced history',                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Sales Credit Memos", 'Posted Sales Credit Memos',   'Sales',       'posted credits posted credit notes history',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Purchasing ───────────────────────────────────────────────────────
-        AddNavResult(Page::"Purchase Orders",          'Purchase Orders',               'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Purchase Quotes",          'Purchase Quotes',               'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Purchase Invoices",        'Purchase Invoices',             'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Purchase Credit Memos",    'Purchase Credit Memos',         'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Purchase Receipts", 'Posted Purchase Receipts',      'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Purchase Invoices", 'Posted Purchase Invoices',      'Purchasing',  Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Posted Purchase Credit Memos", 'Posted Purchase Credit Memos', 'Purchasing', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Purchase Orders",          'Purchase Orders',         'Purchasing',  'supplier orders vendor orders po procurement orders buying',                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchase Quotes",          'Purchase Quotes',         'Purchasing',  'supplier quotes vendor quotes request for quote rfq inquiry',                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchase Invoices",        'Purchase Invoices',       'Purchasing',  'bills supplier invoices vendor invoices draft payable expenses unposted',                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchase Credit Memos",    'Purchase Credit Memos',   'Purchasing',  'supplier credits vendor credits supplier returns refunds',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Purchase Receipts", 'Posted Purchase Receipts', 'Purchasing', 'goods received grn receiving receipts goods receipt notes delivery',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Purchase Invoices", 'Posted Purchase Invoices', 'Purchasing', 'supplier invoices vendor invoices paid bills ap invoices history expenses',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Purchase Credit Memos",  'Posted Purchase Credit Memos',  'Purchasing', 'posted supplier credits posted vendor credits history',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Blanket Purchase Orders",        'Blanket Purchase Orders',       'Purchasing', 'blanket orders frame agreements standing orders long term contract supplier',            Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Inventory ────────────────────────────────────────────────────────
+        AddNavResult(Page::"Item Journal",                'Item Journal',             'Inventory', 'stock adjustment journal inventory adjustment recount write off',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Phys. Inventory Journal",     'Phys. Inventory Journal',  'Inventory', 'physical inventory journal stock count stocktake cycle count',                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Transfer Orders",             'Transfer Orders',          'Inventory', 'stock transfer location transfer inter site inter-site movement',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Location List",                   'Locations',                'Inventory', 'warehouses warehouse sites stores depots bins',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Finance ──────────────────────────────────────────────────────────
-        AddNavResult(Page::"Chart of Accounts",        'Chart of Accounts',             'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"General Journal",          'General Journal',               'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"General Ledger Entries",   'G/L Entries',                   'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Customer Ledger Entries",  'Customer Ledger Entries',       'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Vendor Ledger Entries",    'Vendor Ledger Entries',         'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Item Ledger Entries",      'Item Ledger Entries',           'Finance',     Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Bank Account Ledger Entries", 'Bank Acc. Ledger Entries',   'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Chart of Accounts",           'Chart of Accounts',        'Finance', 'gl general ledger coa accounts ledger nominal accounts account list',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"General Journal",             'General Journal',          'Finance', 'journal journals gl journal general ledger journal postings manual entries',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Payment Journal",             'Payment Journal',          'Finance', 'vendor payments supplier payments payment run bacs ach wire transfer pay',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Cash Receipt Journal",        'Cash Receipt Journal',     'Finance', 'customer receipts customer payments cash receipts collections remittances',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Bank Acc. Reconciliation List", 'Bank Reconciliation',    'Finance', 'bank recon statement reconciliation match bank statement',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Fixed Asset List",            'Fixed Assets',             'Finance', 'assets equipment machinery furniture vehicles fa depreciation tangible',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"General Ledger Entries",      'G/L Entries',              'Finance', 'gl entries general ledger entries ledger transactions journal entries postings',               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Customer Ledger Entries",     'Customer Ledger Entries',  'Finance', 'receivables ar entries accounts receivable transactions debtors',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Vendor Ledger Entries",       'Vendor Ledger Entries',    'Finance', 'payables ap entries accounts payable transactions creditors suppliers',                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Item Ledger Entries",         'Item Ledger Entries',      'Finance', 'stock ledger inventory entries stock movements transactions',                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Bank Account Ledger Entries", 'Bank Acc. Ledger Entries', 'Finance', 'bank transactions bank entries payments receipts',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Setup / Admin ────────────────────────────────────────────────────
+        AddNavResult(Page::"Company Information",         'Company Information',      'Setup',   'company settings administration details address info',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::Currencies,                  'Currencies',               'Setup',   'foreign currency exchange rates fx multi currency rates euro dollar pound',                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Dimension List",                  'Dimensions',               'Setup',   'cost centers departments analysis codes financial dimensions segments',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"User Setup",                  'User Setup',               'Setup',   'users access permissions posting dates allowed dates',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"No. Series",                  'Number Series',            'Setup',   'numbering sequences auto numbers document numbers',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Employee List",               'Employees',                'Setup',   'staff people hr human resources workers personnel',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
-    local procedure AddNavResult(PageId: Integer; Title: Text; Category: Text; Query: Text; MaxResults: Integer; var Count: Integer; var Results: JsonArray)
+    local procedure AddTopResult(var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer; MaxResults: Integer; ResultObj: JsonObject; Score: Integer)
+    var
+        CandidateJson: Text;
+        InsertAt: Integer;
+        i: Integer;
+    begin
+        ResultObj.Add('score', Score);
+        ResultObj.WriteTo(CandidateJson);
+
+        InsertAt := TopCount + 1;
+        for i := 1 to TopCount do
+            if Score > TopScores[i] then begin
+                InsertAt := i;
+                break;
+            end;
+
+        if InsertAt > MaxResults then
+            exit;
+
+        if TopCount < MaxResults then
+            TopCount += 1;
+
+        for i := TopCount downto InsertAt + 1 do begin
+            TopScores[i] := TopScores[i - 1];
+            TopResultJsons[i] := TopResultJsons[i - 1];
+        end;
+
+        TopScores[InsertAt] := Score;
+        TopResultJsons[InsertAt] := CandidateJson;
+    end;
+
+    local procedure FlushTopResults(var TopResultJsons: array[25] of Text; TopCount: Integer; var Results: JsonArray)
+    var
+        Obj: JsonObject;
+        i: Integer;
+    begin
+        for i := 1 to TopCount do begin
+            Clear(Obj);
+            Obj.ReadFrom(TopResultJsons[i]);
+            Results.Add(Obj);
+        end;
+    end;
+
+    /// Aliases: space-separated alternative terms, e.g. 'suppliers supplier ap creditors'.
+    /// '/' is stripped from both query and target so "gl" matches "G/L Accounts".
+    local procedure AddNavResult(PageId: Integer; Title: Text; Category: Text; Aliases: Text; Query: Text; MaxResults: Integer; var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer)
     var
         Obj: JsonObject;
         SearchTarget: Text;
+        NormedTarget: Text;
         TitleLower: Text;
+        NormedTitle: Text;
         QueryLower: Text;
+        NormedQuery: Text;
+        Score: Integer;
     begin
-        if Count >= MaxResults then exit;
+        QueryLower   := LowerCase(Query);
+        NormedQuery  := DelChr(QueryLower, '=', '/');
+        TitleLower   := LowerCase(Title);
+        NormedTitle  := DelChr(TitleLower, '=', '/');
 
-        QueryLower := LowerCase(Query);
-        TitleLower := LowerCase(Title);
-        // Match against title + category so e.g. "sales" hits all Sales pages
-        SearchTarget := TitleLower + ' ' + LowerCase(Category);
-        if StrPos(SearchTarget, QueryLower) = 0 then exit;
+        // Full search target: title + category + aliases.
+        SearchTarget := TitleLower + ' ' + LowerCase(Category) + ' ' + LowerCase(Aliases);
+        // Normalised target strips '/' so "gl" hits "G/L Accounts", "gla" hits "G/L Accounts".
+        NormedTarget := DelChr(SearchTarget, '=', '/');
 
-        Count += 1;
+        if (StrPos(SearchTarget, QueryLower) = 0) and (StrPos(NormedTarget, NormedQuery) = 0) then
+            exit;
+
+        // Score: exact/normalised title > title starts-with > alias match > category/alias contains.
+        if (TitleLower = QueryLower) or (NormedTitle = NormedQuery) then
+            Score := 100
+        else if (StrPos(TitleLower, QueryLower) = 1) or (StrPos(NormedTitle, NormedQuery) = 1) then
+            Score := 80
+        else if StrPos(LowerCase(Aliases), QueryLower) = 1 then
+            Score := 60  // alias starts-with
+        else
+            Score := 40; // alias/category contains
+
         Clear(Obj);
         Obj.Add('type', 'Navigation');
         Obj.Add('id', Format(PageId));
         Obj.Add('title', Title);
         Obj.Add('subtitle', Category);
-        // Score: exact title = 100, title starts-with = 80, contains = 40
-        if TitleLower = QueryLower then
-            Obj.Add('score', 100)
-        else
-            if StrPos(TitleLower, QueryLower) = 1 then
-                Obj.Add('score', 80)
-            else
-                Obj.Add('score', 40);
-        Results.Add(Obj);
+
+        AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
     end;
 
     local procedure BuildLocationSubtitle(City: Text; CountryCode: Text): Text
