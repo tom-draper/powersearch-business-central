@@ -9,6 +9,12 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.CRM.Contact;
 using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
+using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Bank.Ledger;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Purchases.Payables;
+using Microsoft.Sales.Receivables;
+using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
 
@@ -34,7 +40,6 @@ codeunit 50100 "PowerSearch Engine"
         if MaxPerType <= 0 then
             MaxPerType := 5;
 
-        if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -74,7 +79,6 @@ codeunit 50100 "PowerSearch Engine"
         Setup."Search Purchase Invoices" := true;
         Setup."Search Bank Accounts" := true;
         Setup."Search Jobs" := true;
-        Setup."Search Navigation" := true;
     end;
 
     /// Score a result for relevance ranking (higher = more relevant).
@@ -413,7 +417,7 @@ codeunit 50100 "PowerSearch Engine"
         // ── Sales ────────────────────────────────────────────────────────────
         AddNavResult(Page::"Sales Orders",             'Sales Orders',                  'Sales',       Query, MaxResults, Count, Results);
         AddNavResult(Page::"Sales Quotes",             'Sales Quotes',                  'Sales',       Query, MaxResults, Count, Results);
-        AddNavResult(Page::"Sales Invoices",           'Sales Invoices',                'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Invoice",           'Sales Invoices',                'Sales',       Query, MaxResults, Count, Results);
         AddNavResult(Page::"Sales Credit Memos",       'Sales Credit Memos',            'Sales',       Query, MaxResults, Count, Results);
         AddNavResult(Page::"Sales Return Orders",      'Sales Return Orders',           'Sales',       Query, MaxResults, Count, Results);
         AddNavResult(Page::"Posted Sales Shipments",   'Posted Sales Shipments',        'Sales',       Query, MaxResults, Count, Results);

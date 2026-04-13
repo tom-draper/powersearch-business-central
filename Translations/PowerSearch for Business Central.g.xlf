@@ -53,6 +53,11 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Jobs - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1742347264 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Pages / Navigation</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Navigation - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3862216370 - Field 3721278505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search Purchase Invoices</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -117,6 +122,11 @@
           <source>Include projects / jobs in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Jobs - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1742347264 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include BC pages (Customer List, Sales Orders, Chart of Accounts, etc.) so users can jump directly to a list or page.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Navigation - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3862216370 - Control 3721278505 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include posted purchase invoices in search results.</source>
