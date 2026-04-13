@@ -2,16 +2,16 @@ namespace PowerSearch.BusinessCentral;
 
 controladdin PowerSearch
 {
-    // The addin is intentionally invisible (1×1px) — the real UI is injected
-    // as a fixed overlay into window.parent.document by the JavaScript.
-    RequestedHeight = 1;
-    RequestedWidth = 1;
-    MinimumHeight = 1;
-    MinimumWidth = 1;
-    MaximumHeight = 1;
-    MaximumWidth = 1;
-    HorizontalStretch = false;
-    VerticalStretch = false;
+    // The addin iframe is collapsed to 0×0 px and takes no space in the layout.
+    // The real UI is injected as a fixed overlay into window.parent.document by the JavaScript.
+    RequestedHeight = 0;
+    RequestedWidth = 0;
+    MinimumHeight = 0;
+    MinimumWidth = 0;
+    MaximumHeight = 0;
+    MaximumWidth = 0;
+    VerticalShrink = true;
+    HorizontalShrink = true;
 
     Scripts = 'src/js/powerSearch.js';
 

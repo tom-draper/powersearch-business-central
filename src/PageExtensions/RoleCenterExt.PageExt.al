@@ -10,13 +10,13 @@ using Microsoft.Projects.RoleCenters;
 // The part is 1×1 px — all UI is the JS overlay injected into the BC shell.
 // Add further role center extensions here if your users have custom ones.
 
-pageextension 50100 "PowerSearch Business Mgr RC" extends "Business Manager Role Center"
+pageextension 50100 "PS Business Mgr RC" extends "Business Manager Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -24,13 +24,13 @@ pageextension 50100 "PowerSearch Business Mgr RC" extends "Business Manager Role
     }
 }
 
-pageextension 50101 "PowerSearch Team Member RC" extends "Team Member Role Center"
+pageextension 50101 "PS Team Member RC" extends "Team Member Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -38,13 +38,13 @@ pageextension 50101 "PowerSearch Team Member RC" extends "Team Member Role Cente
     }
 }
 
-pageextension 50102 "PowerSearch Order Processor RC" extends "Order Processor Role Center"
+pageextension 50102 "PS Order Processor RC" extends "Order Processor Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -52,13 +52,13 @@ pageextension 50102 "PowerSearch Order Processor RC" extends "Order Processor Ro
     }
 }
 
-pageextension 50103 "PowerSearch Accountant RC" extends "Accountant Role Center"
+pageextension 50103 "PS Accountant RC" extends "Accountant Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -66,13 +66,13 @@ pageextension 50103 "PowerSearch Accountant RC" extends "Accountant Role Center"
     }
 }
 
-pageextension 50104 "PowerSearch Sales Manager RC" extends "Sales Manager Role Center"
+pageextension 50104 "PS Sales Manager RC" extends "Sales Manager Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -80,13 +80,13 @@ pageextension 50104 "PowerSearch Sales Manager RC" extends "Sales Manager Role C
     }
 }
 
-pageextension 50105 "PowerSearch Warehouse RC" extends "Whse. WMS Role Center"
+pageextension 50105 "PS Warehouse RC" extends "Whse. WMS Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }
@@ -94,13 +94,13 @@ pageextension 50105 "PowerSearch Warehouse RC" extends "Whse. WMS Role Center"
     }
 }
 
-pageextension 50106 "PowerSearch Project Manager RC" extends "Project Manager Role Center"
+pageextension 50106 "PS Project Manager RC" extends "Project Manager Role Center"
 {
     layout
     {
         addfirst(rolecenter)
         {
-            part(PowerSearchPart; "PowerSearch Part")
+            part(PowerSearchPart; "PS Part")
             {
                 ApplicationArea = All;
             }

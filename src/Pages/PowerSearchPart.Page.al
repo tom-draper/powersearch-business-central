@@ -12,7 +12,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
 
-page 50100 "PowerSearch Part"
+page 50100 "PS Part"
 {
     PageType = CardPart;
     ApplicationArea = All;
@@ -78,8 +78,12 @@ page 50100 "PowerSearch Part"
         PurchInvHeader: Record "Purch. Inv. Header";
         BankAccount: Record "Bank Account";
         Job: Record Job;
+        NavPageId: Integer;
     begin
         case RecordType of
+            'Navigation':
+                if Evaluate(NavPageId, RecordId) then
+                    Page.Run(NavPageId);
             'Customer':
                 if Customer.Get(RecordId) then
                     Page.Run(Page::"Customer Card", Customer);

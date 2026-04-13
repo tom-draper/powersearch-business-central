@@ -75,6 +75,11 @@ table 50100 "PowerSearch Setup"
             Caption = 'Search Projects / Jobs';
             InitValue = true;
         }
+        field(31; "Search Navigation"; Boolean)
+        {
+            Caption = 'Search Pages / Navigation';
+            InitValue = true;
+        }
     }
 
     keys
@@ -102,6 +107,7 @@ table 50100 "PowerSearch Setup"
             Setup."Search Purchase Invoices" := true;
             Setup."Search Bank Accounts" := true;
             Setup."Search Jobs" := true;
+            Setup."Search Navigation" := true;
             Setup.Insert();
         end;
         exit(Setup);

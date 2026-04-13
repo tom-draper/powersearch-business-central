@@ -34,6 +34,7 @@ codeunit 50100 "PowerSearch Engine"
         if MaxPerType <= 0 then
             MaxPerType := 5;
 
+        if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -73,6 +74,7 @@ codeunit 50100 "PowerSearch Engine"
         Setup."Search Purchase Invoices" := true;
         Setup."Search Bank Accounts" := true;
         Setup."Search Jobs" := true;
+        Setup."Search Navigation" := true;
     end;
 
     /// Score a result for relevance ranking (higher = more relevant).
@@ -372,6 +374,79 @@ codeunit 50100 "PowerSearch Engine"
                 Obj.Add('score', CalcScore(Job."No.", Job.Description, Query));
                 Results.Add(Obj);
             until (Job.Next() = 0) or (Count >= MaxResults);
+    end;
+
+    local procedure SearchNavigation(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        Count: Integer;
+    begin
+        // ── Master Data ──────────────────────────────────────────────────────
+        AddNavResult(Page::"Customer List",            'Customers',                     'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Vendor List",              'Vendors',                       'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Item List",                'Items',                         'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Contact List",             'Contacts',                      'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Bank Account List",        'Bank Accounts',                 'Master Data', Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Job List",                 'Projects / Jobs',               'Master Data', Query, MaxResults, Count, Results);
+
+        // ── Sales ────────────────────────────────────────────────────────────
+        AddNavResult(Page::"Sales Orders",             'Sales Orders',                  'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Quotes",             'Sales Quotes',                  'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Invoices",           'Sales Invoices',                'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Credit Memos",       'Sales Credit Memos',            'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Sales Return Orders",      'Sales Return Orders',           'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Sales Shipments",   'Posted Sales Shipments',        'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Sales Invoices",    'Posted Sales Invoices',         'Sales',       Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Sales Credit Memos", 'Posted Sales Credit Memos',   'Sales',       Query, MaxResults, Count, Results);
+
+        // ── Purchasing ───────────────────────────────────────────────────────
+        AddNavResult(Page::"Purchase Orders",          'Purchase Orders',               'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Purchase Quotes",          'Purchase Quotes',               'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Purchase Invoices",        'Purchase Invoices',             'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Purchase Credit Memos",    'Purchase Credit Memos',         'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Purchase Receipts", 'Posted Purchase Receipts',      'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Purchase Invoices", 'Posted Purchase Invoices',      'Purchasing',  Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Posted Purchase Credit Memos", 'Posted Purchase Credit Memos', 'Purchasing', Query, MaxResults, Count, Results);
+
+        // ── Finance ──────────────────────────────────────────────────────────
+        AddNavResult(Page::"Chart of Accounts",        'Chart of Accounts',             'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"General Journal",          'General Journal',               'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"General Ledger Entries",   'G/L Entries',                   'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Customer Ledger Entries",  'Customer Ledger Entries',       'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Vendor Ledger Entries",    'Vendor Ledger Entries',         'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Item Ledger Entries",      'Item Ledger Entries',           'Finance',     Query, MaxResults, Count, Results);
+        AddNavResult(Page::"Bank Account Ledger Entries", 'Bank Acc. Ledger Entries',   'Finance',     Query, MaxResults, Count, Results);
+    end;
+
+    local procedure AddNavResult(PageId: Integer; Title: Text; Category: Text; Query: Text; MaxResults: Integer; var Count: Integer; var Results: JsonArray)
+    var
+        Obj: JsonObject;
+        SearchTarget: Text;
+        TitleLower: Text;
+        QueryLower: Text;
+    begin
+        if Count >= MaxResults then exit;
+
+        QueryLower := LowerCase(Query);
+        TitleLower := LowerCase(Title);
+        // Match against title + category so e.g. "sales" hits all Sales pages
+        SearchTarget := TitleLower + ' ' + LowerCase(Category);
+        if StrPos(SearchTarget, QueryLower) = 0 then exit;
+
+        Count += 1;
+        Clear(Obj);
+        Obj.Add('type', 'Navigation');
+        Obj.Add('id', Format(PageId));
+        Obj.Add('title', Title);
+        Obj.Add('subtitle', Category);
+        // Score: exact title = 100, title starts-with = 80, contains = 40
+        if TitleLower = QueryLower then
+            Obj.Add('score', 100)
+        else
+            if StrPos(TitleLower, QueryLower) = 1 then
+                Obj.Add('score', 80)
+            else
+                Obj.Add('score', 40);
+        Results.Add(Obj);
     end;
 
     local procedure BuildLocationSubtitle(City: Text; CountryCode: Text): Text

@@ -81,6 +81,11 @@ page 50101 "PowerSearch Setup"
                     ApplicationArea = All;
                     ToolTip = 'Include projects / jobs in search results.';
                 }
+                field("Search Navigation"; Rec."Search Navigation")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include BC pages (Customer List, Sales Orders, Chart of Accounts, etc.) so users can jump directly to a list or page.';
+                }
             }
         }
     }

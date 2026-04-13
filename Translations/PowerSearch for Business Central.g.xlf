@@ -78,11 +78,6 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Vendors - Property Caption</note>
         </trans-unit>
-        <trans-unit id="Page 3062182258 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>PowerSearch</source>
-          <note from="Developer" annotates="general" priority="2"></note>
-          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Part - Property Caption</note>
-        </trans-unit>
         <trans-unit id="Page 3862216370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>PowerSearch Setup</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -157,6 +152,11 @@
           <source>Maximum number of results returned per entity type (1–25). Increase this if users regularly need to see more matches.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Max Results Per Type - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 2439320368 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>PowerSearch</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PS Part - Property Caption</note>
         </trans-unit>
         <trans-unit id="PermissionSet 740328427 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>PowerSearch - Admin</source>

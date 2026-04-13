@@ -36,7 +36,21 @@
 
     // ── Bootstrap ──────────────────────────────────────────────────────────
     function init() {
-        if (parentDoc.getElementById('ps-overlay')) return; // already mounted
+        // Always (re-)register this addin instance as the active AL bridge.
+        // When the user navigates to a new page a fresh addin loads and takes
+        // ownership, so InvokeExtensibilityMethod is always called from the
+        // currently active AL page context.
+        if (!parentWin.__ps) parentWin.__ps = {};
+        parentWin.__ps.invoke = function (method, args) {
+            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(method, args);
+        };
+
+        if (parentDoc.getElementById('ps-overlay')) {
+            // Overlay already in the shell DOM from an earlier addin instance.
+            // Fire ControlReady so AL pushes fresh recent searches to this instance.
+            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
+            return;
+        }
 
         injectStyles();
         injectHTML();
@@ -50,59 +64,7 @@
         var style = parentDoc.createElement('style');
         style.id = 'ps-styles';
         style.textContent = [
-            // ── Custom properties (light mode) ──
-            ':root{',
-            '--ps-backdrop:rgba(10,10,20,.55);',
-            '--ps-modal-bg:#ffffff;',
-            '--ps-modal-shadow:0 32px 64px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06);',
-            '--ps-border:#eeeeee;',
-            '--ps-input-color:#111111;',
-            '--ps-placeholder:#aaaaaa;',
-            '--ps-caret:#2563eb;',
-            '--ps-search-icon:#9ca3af;',
-            '--ps-kbd-bg:#f3f4f6;',
-            '--ps-kbd-border:#e5e7eb;',
-            '--ps-kbd-color:#374151;',
-            '--ps-group-header:#6b7280;',
-            '--ps-result-hover:#f0f4ff;',
-            '--ps-title:#111111;',
-            '--ps-sub:#6b7280;',
-            '--ps-footer-bg:#fafafa;',
-            '--ps-footer-border:#f3f4f6;',
-            '--ps-status:#9ca3af;',
-            '--ps-empty:#9ca3af;',
-            '--ps-spinner-border:#e5e7eb;',
-            '--ps-spinner-top:#2563eb;',
-            '--ps-error:#dc2626;',
-            '}',
-
-            // ── Dark mode overrides ──
-            '@media(prefers-color-scheme:dark){:root{',
-            '--ps-backdrop:rgba(0,0,0,.70);',
-            '--ps-modal-bg:#1e1e2e;',
-            '--ps-modal-shadow:0 32px 64px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);',
-            '--ps-border:#333344;',
-            '--ps-input-color:#e2e8f0;',
-            '--ps-placeholder:#64748b;',
-            '--ps-caret:#60a5fa;',
-            '--ps-search-icon:#64748b;',
-            '--ps-kbd-bg:#2d2d3f;',
-            '--ps-kbd-border:#444455;',
-            '--ps-kbd-color:#94a3b8;',
-            '--ps-group-header:#64748b;',
-            '--ps-result-hover:#252537;',
-            '--ps-title:#e2e8f0;',
-            '--ps-sub:#64748b;',
-            '--ps-footer-bg:#181825;',
-            '--ps-footer-border:#252537;',
-            '--ps-status:#64748b;',
-            '--ps-empty:#64748b;',
-            '--ps-spinner-border:#333344;',
-            '--ps-spinner-top:#60a5fa;',
-            '--ps-error:#f87171;',
-            '}}',
-
-            // ── Overlay / backdrop ──
+            /* overlay / backdrop */
             '#ps-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;',
             'align-items:flex-start;justify-content:center;padding-top:10vh;',
             'box-sizing:border-box;pointer-events:none;opacity:0;',
@@ -110,68 +72,65 @@
 
             '#ps-overlay.ps-visible{pointer-events:all;opacity:1;}',
 
-            '#ps-backdrop{position:absolute;inset:0;',
-            'background:var(--ps-backdrop);',
+            '#ps-backdrop{position:absolute;inset:0;background:rgba(10,10,20,.55);',
             'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}',
 
-            // ── Modal ──
+            /* modal */
             '#ps-modal{position:relative;width:100%;max-width:660px;margin:0 16px;',
-            'background:var(--ps-modal-bg);border-radius:14px;',
-            'box-shadow:var(--ps-modal-shadow);overflow:hidden;',
+            'background:#ffffff;border-radius:14px;',
+            'box-shadow:0 32px 64px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06);',
+            'overflow:hidden;',
             'transform:translateY(-12px) scale(.97);',
             'transition:transform .18s cubic-bezier(.22,1,.36,1);}',
 
             '#ps-overlay.ps-visible #ps-modal{transform:translateY(0) scale(1);}',
 
-            // ── Search bar ──
+            /* search bar */
             '#ps-search-bar{display:flex;align-items:center;gap:12px;',
-            'padding:14px 18px;border-bottom:1px solid var(--ps-border);}',
+            'padding:14px 18px;border-bottom:1px solid #eee;}',
 
-            '#ps-search-icon{flex-shrink:0;color:var(--ps-search-icon);display:flex;}',
+            '#ps-search-icon{flex-shrink:0;color:#9ca3af;display:flex;}',
 
             '#ps-input{flex:1;border:none;outline:none;font-size:17px;',
-            'color:var(--ps-input-color);background:transparent;',
-            'caret-color:var(--ps-caret);}',
+            'color:#111;background:transparent;caret-color:#2563eb;}',
 
-            '#ps-input::placeholder{color:var(--ps-placeholder);}',
+            '#ps-input::placeholder{color:#aaa;}',
 
-            '#ps-kbd{flex-shrink:0;font-size:11px;color:var(--ps-kbd-color);',
-            'background:var(--ps-kbd-bg);border:1px solid var(--ps-kbd-border);',
-            'border-radius:5px;padding:2px 6px;font-family:monospace;}',
+            '#ps-kbd{flex-shrink:0;font-size:11px;color:#9ca3af;',
+            'background:#f3f4f6;border:1px solid #e5e7eb;border-radius:5px;',
+            'padding:2px 6px;font-family:monospace;}',
 
-            // ── Results container ──
+            /* results */
             '#ps-results{max-height:460px;overflow-y:auto;}',
 
             '.ps-empty,.ps-loading,.ps-hint,.ps-error-msg{display:flex;align-items:center;',
             'justify-content:center;gap:8px;padding:28px 18px;font-size:14px;}',
 
-            '.ps-empty,.ps-hint{color:var(--ps-empty);}',
-            '.ps-loading{color:var(--ps-empty);}',
-            '.ps-error-msg{color:var(--ps-error);}',
+            '.ps-empty,.ps-loading,.ps-hint{color:#9ca3af;}',
+            '.ps-error-msg{color:#dc2626;}',
 
-            // ── Spinner ──
-            '.ps-spinner{width:16px;height:16px;border:2px solid var(--ps-spinner-border);',
-            'border-top-color:var(--ps-spinner-top);border-radius:50%;',
+            /* spinner */
+            '.ps-spinner{width:16px;height:16px;border:2px solid #e5e7eb;',
+            'border-top-color:#2563eb;border-radius:50%;',
             'animation:ps-spin .6s linear infinite;}',
 
             '@keyframes ps-spin{to{transform:rotate(360deg)}}',
 
-            // ── Group header ──
+            /* group */
             '.ps-group-header{padding:10px 18px 4px;font-size:11px;font-weight:600;',
-            'letter-spacing:.06em;text-transform:uppercase;color:var(--ps-group-header);}',
+            'letter-spacing:.06em;text-transform:uppercase;color:#6b7280;}',
 
-            // ── Result / recent item ──
+            /* result / recent item */
             '.ps-result,.ps-recent-item{display:flex;align-items:center;gap:12px;',
             'padding:10px 18px;cursor:pointer;transition:background .08s;}',
 
             '.ps-result:hover,.ps-result.ps-selected,',
-            '.ps-recent-item:hover,.ps-recent-item.ps-selected{background:var(--ps-result-hover);}',
+            '.ps-recent-item:hover,.ps-recent-item.ps-selected{background:#f0f4ff;}',
 
             '.ps-result-icon{width:34px;height:34px;border-radius:8px;',
             'display:flex;align-items:center;justify-content:center;',
             'font-size:16px;flex-shrink:0;}',
 
-            // ── Icon backgrounds (light; dark mode dims them) ──
             '.ps-icon-customer{background:#dbeafe;}',
             '.ps-icon-vendor{background:#fef3c7;}',
             '.ps-icon-item{background:#d1fae5;}',
@@ -183,37 +142,23 @@
             '.ps-icon-glaccount{background:#f3f4f6;}',
             '.ps-icon-bankaccount{background:#e0e7ff;}',
             '.ps-icon-job{background:#ecfdf5;}',
-            '.ps-icon-recent{background:var(--ps-kbd-bg);color:var(--ps-sub);}',
+            '.ps-icon-navigation{background:#ede9fe;}',
+            '.ps-icon-recent{background:#f3f4f6;color:#6b7280;}',
 
-            // ── Dark mode icon background tints ──
-            '@media(prefers-color-scheme:dark){',
-            '.ps-icon-customer{background:rgba(219,234,254,.15);}',
-            '.ps-icon-vendor{background:rgba(254,243,199,.12);}',
-            '.ps-icon-item{background:rgba(209,250,229,.12);}',
-            '.ps-icon-contact{background:rgba(252,231,243,.12);}',
-            '.ps-icon-salesorder{background:rgba(237,233,254,.12);}',
-            '.ps-icon-purchaseorder{background:rgba(255,228,230,.12);}',
-            '.ps-icon-salesinvoice{background:rgba(220,252,231,.12);}',
-            '.ps-icon-purchaseinvoice{background:rgba(255,247,237,.12);}',
-            '.ps-icon-glaccount{background:rgba(243,244,246,.10);}',
-            '.ps-icon-bankaccount{background:rgba(224,231,255,.12);}',
-            '.ps-icon-job{background:rgba(236,253,245,.10);}',
-            '}',
-
-            // ── Result body ──
             '.ps-result-body{flex:1;min-width:0;}',
 
-            '.ps-result-title{font-size:14px;font-weight:500;color:var(--ps-title);',
+            '.ps-result-title{font-size:14px;font-weight:500;color:#111;',
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
 
-            '.ps-result-sub{font-size:12px;color:var(--ps-sub);',
+            '.ps-result-sub{font-size:12px;color:#6b7280;',
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
 
-            // ── Badges ──
+            /* badges */
             '.ps-badge{flex-shrink:0;font-size:10px;font-weight:600;',
             'letter-spacing:.04em;text-transform:uppercase;',
             'padding:2px 7px;border-radius:99px;}',
 
+            '.ps-badge-navigation{background:#ede9fe;color:#4338ca;}',
             '.ps-badge-customer{background:#dbeafe;color:#1d4ed8;}',
             '.ps-badge-vendor{background:#fef3c7;color:#92400e;}',
             '.ps-badge-item{background:#d1fae5;color:#065f46;}',
@@ -226,33 +171,18 @@
             '.ps-badge-bankaccount{background:#e0e7ff;color:#3730a3;}',
             '.ps-badge-job{background:#ecfdf5;color:#166534;}',
 
-            // ── Dark mode badge tints ──
-            '@media(prefers-color-scheme:dark){',
-            '.ps-badge-customer{background:rgba(219,234,254,.2);color:#93c5fd;}',
-            '.ps-badge-vendor{background:rgba(254,243,199,.15);color:#fcd34d;}',
-            '.ps-badge-item{background:rgba(209,250,229,.15);color:#6ee7b7;}',
-            '.ps-badge-contact{background:rgba(252,231,243,.15);color:#f9a8d4;}',
-            '.ps-badge-salesorder{background:rgba(237,233,254,.15);color:#c4b5fd;}',
-            '.ps-badge-purchaseorder{background:rgba(255,228,230,.15);color:#fca5a5;}',
-            '.ps-badge-salesinvoice{background:rgba(220,252,231,.15);color:#86efac;}',
-            '.ps-badge-purchaseinvoice{background:rgba(255,247,237,.15);color:#fdba74;}',
-            '.ps-badge-glaccount{background:rgba(243,244,246,.12);color:#9ca3af;}',
-            '.ps-badge-bankaccount{background:rgba(224,231,255,.15);color:#a5b4fc;}',
-            '.ps-badge-job{background:rgba(236,253,245,.12);color:#6ee7b7;}',
-            '}',
-
-            // ── Footer ──
+            /* footer */
             '#ps-footer{display:flex;align-items:center;gap:16px;',
-            'padding:8px 18px;border-top:1px solid var(--ps-footer-border);',
-            'background:var(--ps-footer-bg);font-size:11px;color:var(--ps-status);}',
+            'padding:8px 18px;border-top:1px solid #f3f4f6;',
+            'background:#fafafa;font-size:11px;color:#9ca3af;}',
 
-            '#ps-footer kbd{background:var(--ps-kbd-bg);border:1px solid var(--ps-kbd-border);',
+            '#ps-footer kbd{background:#f3f4f6;border:1px solid #e5e7eb;',
             'border-radius:4px;padding:1px 5px;font-size:10px;',
-            'font-family:monospace;color:var(--ps-kbd-color);}',
+            'font-family:monospace;color:#374151;}',
 
             '.ps-footer-spacer{flex:1;}',
 
-            '#ps-status{font-size:11px;color:var(--ps-status);}',
+            '#ps-status{font-size:11px;color:#9ca3af;}',
         ].join('');
         parentDoc.head.appendChild(style);
     }
@@ -272,11 +202,12 @@
             '    <span id="ps-kbd">ESC</span>' +
             '  </div>' +
             '  <div id="ps-results">' +
-            '    <div class="ps-hint">' + iconSearch() + ' Press <strong>&nbsp;/&nbsp;</strong> anywhere to search</div>' +
+            '    <div class="ps-hint">' + iconSearch() + ' Press <strong>&nbsp;/&nbsp;</strong> or <strong>&nbsp;Ctrl+/&nbsp;</strong> anywhere to search</div>' +
             '  </div>' +
             '  <div id="ps-footer">' +
-            '    <kbd>\u2191</kbd><kbd>\u2193</kbd> navigate' +
-            '    &nbsp;&nbsp;<kbd>\u21b5</kbd> open' +
+            '    <kbd>/</kbd> or <kbd>Ctrl+/</kbd> open' +
+            '    &nbsp;&nbsp;<kbd>\u2191</kbd><kbd>\u2193</kbd> navigate' +
+            '    &nbsp;&nbsp;<kbd>\u21b5</kbd> select' +
             '    &nbsp;&nbsp;<kbd>ESC</kbd> close' +
             '    <span class="ps-footer-spacer"></span>' +
             '    <span id="ps-status"></span>' +
@@ -308,7 +239,15 @@
             hide();
             return;
         }
-        if (e.key === '/' && !isVisible && !isEditable(e.target)) {
+        // Ctrl+/ opens from anywhere — including when an input has focus.
+        if (e.key === '/' && e.ctrlKey && !isVisible) {
+            e.stopPropagation();
+            e.preventDefault();
+            show();
+            return;
+        }
+        // Bare / opens only when focus is not in an editable element.
+        if (e.key === '/' && !e.ctrlKey && !isVisible && !isEditable(e.target)) {
             e.stopPropagation();
             e.preventDefault();
             show();
@@ -344,7 +283,7 @@
         showLoading();
 
         debounceTimer = setTimeout(function () {
-            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnSearch', [q]);
+            parentWin.__ps.invoke('OnSearch', [q]);
 
             // If AL doesn't respond within 8 seconds, show an error.
             searchTimeoutTimer = setTimeout(function () {
@@ -416,11 +355,13 @@
         setStatus(results.length + ' result' + (results.length !== 1 ? 's' : ''));
 
         var order = [
+            'Navigation',
             'Customer', 'Vendor', 'Item', 'Contact',
             'SalesOrder', 'PurchaseOrder', 'SalesInvoice', 'PurchaseInvoice',
             'GLAccount', 'BankAccount', 'Job'
         ];
         var typeLabel = {
+            Navigation: 'Go to Page',
             Customer: 'Customers', Vendor: 'Vendors', Item: 'Items', Contact: 'Contacts',
             SalesOrder: 'Sales Orders', PurchaseOrder: 'Purchase Orders',
             SalesInvoice: 'Sales Invoices', PurchaseInvoice: 'Purchase Invoices',
@@ -536,7 +477,7 @@
 
     function navigate(r) {
         hide();
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnNavigate', [r.type, r.id]);
+        parentWin.__ps.invoke('OnNavigate', [r.type, r.id]);
     }
 
     function setStatus(msg) {
@@ -558,6 +499,8 @@
     }
 
     var TYPE_ICONS = {
+        Navigation:
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
         Customer:
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
         Vendor:
@@ -603,8 +546,9 @@
     };
 
     window.SetRecentSearches = function (json) {
-        try { recentSearches = JSON.parse(json); } catch (e) { recentSearches = []; }
-        // If the overlay is already open and the input is empty, re-render
+        if (!parentWin.__ps) parentWin.__ps = {};
+        try { parentWin.__ps.recentSearches = JSON.parse(json); } catch (e) { parentWin.__ps.recentSearches = []; }
+        recentSearches = parentWin.__ps.recentSearches;
         if (isVisible && searchInput && searchInput.value.trim() === '') {
             renderEmpty();
         }
