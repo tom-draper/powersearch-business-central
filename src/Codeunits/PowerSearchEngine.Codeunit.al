@@ -31,7 +31,7 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
 
-codeunit 50100 "PowerSearch Engine"
+codeunit 61552 "PowerSearch Engine"
 {
     /// Returns a JSON array of search results across enabled BC entities.
     /// Query must be at least 2 characters.

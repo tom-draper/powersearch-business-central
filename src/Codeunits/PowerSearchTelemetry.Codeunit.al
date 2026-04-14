@@ -1,6 +1,6 @@
 namespace PowerSearch.BusinessCentral;
 
-codeunit 50101 "PowerSearch Telemetry"
+codeunit 61553 "PowerSearch Telemetry"
 {
     Access = Internal;
 

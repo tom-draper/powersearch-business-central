@@ -89,129 +89,134 @@
     function injectStyles() {
         var style = parentDoc.createElement('style');
         style.id = 'ps-styles';
+        // BC Fluent design tokens:
+        //   font     : Segoe UI 13px
+        //   accent   : #0078d4
+        //   text     : #111 / #555 / #888
+        //   hover    : rgba(0,0,0,0.04)
+        //   selected : rgba(0,120,212,0.07) + #0078d4 left-border
+        //   shadow   : subtle, no blur (matches sticky-notes & BC panels)
+        //   radius   : 4px
         style.textContent = [
-            /* overlay / backdrop */
-            '#ps-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;',
-            'align-items:flex-start;justify-content:center;padding-top:10vh;',
-            'box-sizing:border-box;pointer-events:none;opacity:0;',
-            'transition:opacity .15s ease;}',
+            /* overlay */
+            '#ps-overlay{position:fixed;inset:0;z-index:2147483647;',
+            'display:flex;align-items:flex-start;justify-content:center;',
+            'padding-top:80px;box-sizing:border-box;',
+            'pointer-events:none;opacity:0;transition:opacity .15s ease;}',
 
             '#ps-overlay.ps-visible{pointer-events:all;opacity:1;}',
 
-            '#ps-backdrop{position:absolute;inset:0;background:rgba(10,10,20,.55);',
-            'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}',
+            /* backdrop — plain, no blur */
+            '#ps-backdrop{position:absolute;inset:0;background:rgba(0,0,0,0.35);}',
 
             /* modal */
-            '#ps-modal{position:relative;width:100%;max-width:660px;margin:0 16px;',
-            'background:#ffffff;border-radius:14px;',
-            'box-shadow:0 32px 64px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06);',
-            'overflow:hidden;',
-            'transform:translateY(-12px) scale(.97);',
-            'transition:transform .18s cubic-bezier(.22,1,.36,1);}',
+            '#ps-modal{position:relative;width:100%;max-width:580px;margin:0 16px;',
+            'background:#fff;border-radius:4px;',
+            'border:1px solid rgba(0,0,0,0.14);',
+            'box-shadow:0 1px 2px rgba(0,0,0,0.04),',
+            '0 4px 8px rgba(0,0,0,0.06),0 8px 24px rgba(0,0,0,0.06);',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;font-size:13px;',
+            'transform:translateY(-4px) scale(.99);',
+            'transition:transform .25s cubic-bezier(.16,1,.3,1);}',
 
             '#ps-overlay.ps-visible #ps-modal{transform:translateY(0) scale(1);}',
 
             /* search bar */
-            '#ps-search-bar{display:flex;align-items:center;gap:12px;',
-            'padding:14px 18px;border-bottom:1px solid #eee;}',
+            '#ps-search-bar{display:flex;align-items:center;gap:10px;',
+            'padding:0 14px;height:44px;border-bottom:1px solid rgba(0,0,0,0.08);}',
 
-            '#ps-search-icon{flex-shrink:0;color:#9ca3af;display:flex;}',
+            '#ps-search-icon{color:#666;display:flex;flex-shrink:0;}',
 
-            '#ps-input{flex:1;border:none;outline:none;font-size:17px;',
-            'color:#111;background:transparent;caret-color:#2563eb;}',
+            '#ps-input{flex:1;border:none;outline:none;font-size:14px;color:#111;',
+            'background:transparent;caret-color:#0078d4;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
             '#ps-input::placeholder{color:#aaa;}',
 
-            '#ps-kbd{flex-shrink:0;font-size:11px;color:#9ca3af;',
-            'background:#f3f4f6;border:1px solid #e5e7eb;border-radius:5px;',
-            'padding:2px 6px;font-family:monospace;}',
+            '#ps-kbd{font-size:11px;color:#bbb;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
             /* results */
-            '#ps-results{max-height:460px;overflow-y:auto;}',
+            '#ps-results{max-height:440px;overflow-y:auto;}',
+            '#ps-results::-webkit-scrollbar{width:5px;}',
+            '#ps-results::-webkit-scrollbar-track{background:transparent;}',
+            '#ps-results::-webkit-scrollbar-thumb{background:#d0d0d0;border-radius:2px;}',
 
-            '.ps-empty,.ps-loading,.ps-hint,.ps-error-msg{display:flex;align-items:center;',
-            'justify-content:center;gap:8px;padding:28px 18px;font-size:14px;}',
+            /* status messages */
+            '.ps-empty,.ps-loading,.ps-hint,.ps-error-msg{display:flex;',
+            'align-items:center;justify-content:center;gap:8px;padding:22px 16px;',
+            'font-size:13px;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            '.ps-empty,.ps-loading,.ps-hint{color:#9ca3af;}',
-            '.ps-error-msg{color:#dc2626;}',
+            '.ps-empty,.ps-loading,.ps-hint{color:#aaa;}',
+            '.ps-error-msg{color:#a80000;}',
 
             /* spinner */
-            '.ps-spinner{width:16px;height:16px;border:2px solid #e5e7eb;',
-            'border-top-color:#2563eb;border-radius:50%;',
-            'animation:ps-spin .6s linear infinite;}',
+            '.ps-spinner{width:14px;height:14px;',
+            'border:1.5px solid #e0e0e0;border-top-color:#0078d4;',
+            'border-radius:50%;animation:ps-spin .65s linear infinite;}',
 
             '@keyframes ps-spin{to{transform:rotate(360deg)}}',
 
-            /* group */
-            '.ps-group-header{padding:10px 18px 4px;font-size:11px;font-weight:600;',
-            'letter-spacing:.06em;text-transform:uppercase;color:#6b7280;}',
+            /* group header */
+            '.ps-group-header{padding:10px 14px 3px;',
+            'font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;',
+            'color:#888;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            /* result / recent item */
-            '.ps-result,.ps-recent-item{display:flex;align-items:center;gap:12px;',
-            'padding:10px 18px;cursor:pointer;transition:background .08s;}',
+            /* result / recent row */
+            '.ps-result,.ps-recent-item{display:flex;align-items:center;gap:10px;',
+            'padding:6px 12px;cursor:pointer;',
+            'border-left:2px solid transparent;',
+            'transition:background .06s ease,border-color .06s ease;}',
 
-            '.ps-result:hover,.ps-result.ps-selected,',
-            '.ps-recent-item:hover,.ps-recent-item.ps-selected{background:#f0f4ff;}',
+            '.ps-result:hover,.ps-recent-item:hover{background:rgba(0,0,0,0.04);}',
 
-            '.ps-result-icon{width:34px;height:34px;border-radius:8px;',
-            'display:flex;align-items:center;justify-content:center;',
-            'font-size:16px;flex-shrink:0;}',
+            '.ps-result.ps-selected,.ps-recent-item.ps-selected{',
+            'background:rgba(0,120,212,0.07);border-left-color:#0078d4;}',
 
-            '.ps-icon-customer{background:#dbeafe;}',
-            '.ps-icon-vendor{background:#fef3c7;}',
-            '.ps-icon-item{background:#d1fae5;}',
-            '.ps-icon-contact{background:#fce7f3;}',
-            '.ps-icon-salesorder{background:#ede9fe;}',
-            '.ps-icon-purchaseorder{background:#ffe4e6;}',
-            '.ps-icon-salesinvoice{background:#dcfce7;}',
-            '.ps-icon-purchaseinvoice{background:#fff7ed;}',
-            '.ps-icon-glaccount{background:#f3f4f6;}',
-            '.ps-icon-bankaccount{background:#e0e7ff;}',
-            '.ps-icon-job{background:#ecfdf5;}',
-            '.ps-icon-navigation{background:#ede9fe;}',
-            '.ps-icon-recent{background:#f3f4f6;color:#6b7280;}',
+            /* icon — monochrome, inherits colour from parent */
+            '.ps-result-icon{width:18px;height:18px;display:flex;',
+            'align-items:center;justify-content:center;flex-shrink:0;color:#666;}',
 
+            '.ps-result.ps-selected .ps-result-icon,',
+            '.ps-recent-item.ps-selected .ps-result-icon{color:#0078d4;}',
+
+            /* body */
             '.ps-result-body{flex:1;min-width:0;}',
 
-            '.ps-result-title{font-size:14px;font-weight:500;color:#111;',
-            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+            '.ps-result-title{font-size:13px;color:#111;',
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            '.ps-result-sub{font-size:12px;color:#6b7280;',
-            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+            '.ps-result-sub{font-size:11px;color:#888;',
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            '.ps-hit{background:#fde68a;color:inherit;border-radius:3px;',
-            'padding:0 1px;}',
+            /* highlight match — BC uses bold, not a coloured chip */
+            '.ps-hit{font-weight:600;color:#111;}',
 
-            /* badges */
-            '.ps-badge{flex-shrink:0;font-size:10px;font-weight:600;',
-            'letter-spacing:.04em;text-transform:uppercase;',
-            'padding:2px 7px;border-radius:99px;}',
+            /* badge — plain text label, no coloured pill */
+            '.ps-badge{flex-shrink:0;font-size:11px;color:#bbb;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            '.ps-badge-navigation{background:#ede9fe;color:#4338ca;}',
-            '.ps-badge-customer{background:#dbeafe;color:#1d4ed8;}',
-            '.ps-badge-vendor{background:#fef3c7;color:#92400e;}',
-            '.ps-badge-item{background:#d1fae5;color:#065f46;}',
-            '.ps-badge-contact{background:#fce7f3;color:#be185d;}',
-            '.ps-badge-salesorder{background:#ede9fe;color:#6d28d9;}',
-            '.ps-badge-purchaseorder{background:#ffe4e6;color:#be123c;}',
-            '.ps-badge-salesinvoice{background:#dcfce7;color:#15803d;}',
-            '.ps-badge-purchaseinvoice{background:#fff7ed;color:#c2410c;}',
-            '.ps-badge-glaccount{background:#f3f4f6;color:#374151;}',
-            '.ps-badge-bankaccount{background:#e0e7ff;color:#3730a3;}',
-            '.ps-badge-job{background:#ecfdf5;color:#166534;}',
+            /* chevron */
+            '.ps-chevron{flex-shrink:0;color:#d0d0d0;display:flex;}',
+            '.ps-result:hover .ps-chevron,.ps-recent-item:hover .ps-chevron{color:#888;}',
+            '.ps-result.ps-selected .ps-chevron,',
+            '.ps-recent-item.ps-selected .ps-chevron{color:#0078d4;}',
 
             /* footer */
-            '#ps-footer{display:flex;align-items:center;gap:16px;',
-            'padding:8px 18px;border-top:1px solid #f3f4f6;',
-            'background:#fafafa;font-size:11px;color:#9ca3af;}',
+            '#ps-footer{display:flex;align-items:center;gap:12px;',
+            'padding:7px 14px;border-top:1px solid rgba(0,0,0,0.06);',
+            'background:#fafafa;font-size:11px;color:#aaa;',
+            'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
-            '#ps-footer kbd{background:#f3f4f6;border:1px solid #e5e7eb;',
-            'border-radius:4px;padding:1px 5px;font-size:10px;',
-            'font-family:monospace;color:#374151;}',
+            '#ps-footer kbd{background:#fff;border:1px solid #d5d5d5;',
+            'border-radius:3px;padding:0 4px;line-height:1.6;',
+            'font-size:10px;font-family:"Segoe UI",Tahoma,sans-serif;color:#555;}',
 
             '.ps-footer-spacer{flex:1;}',
 
-            '#ps-status{font-size:11px;color:#9ca3af;}',
+            '#ps-status{font-size:11px;color:#aaa;}',
         ].join('');
         parentDoc.head.appendChild(style);
     }
@@ -481,14 +486,14 @@
     }
 
     function renderRow(r, idx, typeLabel, activeQuery) {
-        var tk = (r.type || '').toLowerCase();
         return '<div class="ps-result' + (idx === 0 ? ' ps-selected' : '') + '" data-index="' + idx + '">' +
-            '<div class="ps-result-icon ps-icon-' + tk + '">' + typeIcon(r.type) + '</div>' +
+            '<div class="ps-result-icon">' + typeIcon(r.type) + '</div>' +
             '<div class="ps-result-body">' +
             '<div class="ps-result-title">' + highlightText(r.title, activeQuery) + '</div>' +
             (r.subtitle ? '<div class="ps-result-sub">' + highlightText(r.subtitle, activeQuery) + '</div>' : '') +
             '</div>' +
-            '<span class="ps-badge ps-badge-' + tk + '">' + (typeLabel[r.type] || r.type) + '</span>' +
+            '<span class="ps-badge">' + (typeLabel[r.type] || r.type) + '</span>' +
+            '<div class="ps-chevron">' + iconChevron() + '</div>' +
             '</div>';
     }
 
@@ -586,22 +591,26 @@
         return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
     }
     function iconClock() {
-        return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+        return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    }
+    function iconChevron() {
+        return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
     }
 
+    // All icons use currentColor — the .ps-result-icon container controls the tint.
     var TYPE_ICONS = {
-        Navigation: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
-        Customer:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-        Vendor:     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2M8 7V5a2 2 0 0 0-4 0v2"/></svg>',
-        Item:       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4.27a2 2 0 0 0 2 0l7-4.27A2 2 0 0 0 21 16z"/></svg>',
-        Contact:    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be185d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-        SalesOrder: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
-        PurchaseOrder: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>',
-        SalesInvoice: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>',
-        PurchaseInvoice: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
-        GLAccount:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-        BankAccount: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3730a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 9 12 2 21 9"/><rect x="3" y="9" width="18" height="12" rx="0"/><line x1="3" y1="21" x2="21" y2="21"/><line x1="9" y1="21" x2="9" y2="13"/><line x1="15" y1="21" x2="15" y2="13"/></svg>',
-        Job:        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>',
+        Navigation:      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+        Customer:        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+        Vendor:          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2M8 7V5a2 2 0 0 0-4 0v2"/></svg>',
+        Item:            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4.27a2 2 0 0 0 2 0l7-4.27A2 2 0 0 0 21 16z"/></svg>',
+        Contact:         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        SalesOrder:      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+        PurchaseOrder:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>',
+        SalesInvoice:    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>',
+        PurchaseInvoice: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+        GLAccount:       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+        BankAccount:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 9 12 2 21 9"/><rect x="3" y="9" width="18" height="12"/><line x1="3" y1="21" x2="21" y2="21"/><line x1="9" y1="21" x2="9" y2="13"/><line x1="15" y1="21" x2="15" y2="13"/></svg>',
+        Job:             '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>',
     };
 
     function typeIcon(type) { return TYPE_ICONS[type] || TYPE_ICONS.GLAccount; }

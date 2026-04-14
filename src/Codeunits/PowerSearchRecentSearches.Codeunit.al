@@ -1,6 +1,6 @@
 namespace PowerSearch.BusinessCentral;
 
-codeunit 50102 "PowerSearch Recent Searches"
+codeunit 61554 "PowerSearch Recent Searches"
 {
     Access = Internal;
 

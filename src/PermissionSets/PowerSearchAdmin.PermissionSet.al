@@ -2,7 +2,7 @@ namespace PowerSearch.BusinessCentral;
 
 /// Extends PS-USER with the ability to modify the PowerSearch Setup.
 /// Assign this to administrators who configure the extension.
-permissionset 50101 "PS-ADMIN"
+permissionset 61580 "PS-ADMIN"
 {
     Assignable = true;
     Caption = 'PowerSearch - Admin';

@@ -19,7 +19,7 @@ using Microsoft.Projects.Project.Job;
 
 // ── List pages ─────────────────────────────────────────────────────────────
 
-pageextension 50107 "PS Customer List" extends "Customer List"
+pageextension 61563 "PS Customer List" extends "Customer List"
 {
     layout
     {
@@ -30,7 +30,7 @@ pageextension 50107 "PS Customer List" extends "Customer List"
     }
 }
 
-pageextension 50108 "PS Vendor List" extends "Vendor List"
+pageextension 61564 "PS Vendor List" extends "Vendor List"
 {
     layout
     {
@@ -41,7 +41,7 @@ pageextension 50108 "PS Vendor List" extends "Vendor List"
     }
 }
 
-pageextension 50109 "PS Item List" extends "Item List"
+pageextension 61565 "PS Item List" extends "Item List"
 {
     layout
     {
@@ -52,7 +52,7 @@ pageextension 50109 "PS Item List" extends "Item List"
     }
 }
 
-pageextension 50110 "PS Contact List" extends "Contact List"
+pageextension 61566 "PS Contact List" extends "Contact List"
 {
     layout
     {
@@ -63,7 +63,7 @@ pageextension 50110 "PS Contact List" extends "Contact List"
     }
 }
 
-pageextension 50111 "PS Sales Orders List" extends "Sales Orders"
+pageextension 61567 "PS Sales Orders List" extends "Sales Orders"
 {
     layout
     {
@@ -74,7 +74,7 @@ pageextension 50111 "PS Sales Orders List" extends "Sales Orders"
     }
 }
 
-pageextension 50112 "PS Purch. Orders List" extends "Purchase Orders"
+pageextension 61568 "PS Purch. Orders List" extends "Purchase Orders"
 {
     layout
     {
@@ -85,7 +85,7 @@ pageextension 50112 "PS Purch. Orders List" extends "Purchase Orders"
     }
 }
 
-pageextension 50113 "PS Posted Sales Inv List" extends "Posted Sales Invoices"
+pageextension 61569 "PS Posted Sales Inv List" extends "Posted Sales Invoices"
 {
     layout
     {
@@ -96,7 +96,7 @@ pageextension 50113 "PS Posted Sales Inv List" extends "Posted Sales Invoices"
     }
 }
 
-pageextension 50114 "PS Posted Purch Inv List" extends "Posted Purchase Invoices"
+pageextension 61570 "PS Posted Purch Inv List" extends "Posted Purchase Invoices"
 {
     layout
     {
@@ -107,7 +107,7 @@ pageextension 50114 "PS Posted Purch Inv List" extends "Posted Purchase Invoices
     }
 }
 
-pageextension 50115 "PS Chart of Accounts" extends "Chart of Accounts"
+pageextension 61571 "PS Chart of Accounts" extends "Chart of Accounts"
 {
     layout
     {
@@ -120,7 +120,7 @@ pageextension 50115 "PS Chart of Accounts" extends "Chart of Accounts"
 
 // ── Card pages ─────────────────────────────────────────────────────────────
 
-pageextension 50116 "PS Contact Card" extends "Contact Card"
+pageextension 61572 "PS Contact Card" extends "Contact Card"
 {
     layout
     {
@@ -131,7 +131,7 @@ pageextension 50116 "PS Contact Card" extends "Contact Card"
     }
 }
 
-pageextension 50121 "PS Customer Card" extends "Customer Card"
+pageextension 61577 "PS Customer Card" extends "Customer Card"
 {
     layout
     {
@@ -142,7 +142,7 @@ pageextension 50121 "PS Customer Card" extends "Customer Card"
     }
 }
 
-pageextension 50117 "PS Vendor Card" extends "Vendor Card"
+pageextension 61573 "PS Vendor Card" extends "Vendor Card"
 {
     layout
     {
@@ -153,7 +153,7 @@ pageextension 50117 "PS Vendor Card" extends "Vendor Card"
     }
 }
 
-pageextension 50118 "PS Item Card" extends "Item Card"
+pageextension 61574 "PS Item Card" extends "Item Card"
 {
     layout
     {
@@ -164,7 +164,7 @@ pageextension 50118 "PS Item Card" extends "Item Card"
     }
 }
 
-pageextension 50119 "PS Sales Order Card" extends "Sales Order"
+pageextension 61575 "PS Sales Order Card" extends "Sales Order"
 {
     layout
     {
@@ -175,7 +175,7 @@ pageextension 50119 "PS Sales Order Card" extends "Sales Order"
     }
 }
 
-pageextension 50120 "PS Purchase Order Card" extends "Purchase Order"
+pageextension 61576 "PS Purchase Order Card" extends "Purchase Order"
 {
     layout
     {
@@ -186,7 +186,7 @@ pageextension 50120 "PS Purchase Order Card" extends "Purchase Order"
     }
 }
 
-pageextension 50122 "PS Sales Invoice Card" extends "Sales Invoice"
+pageextension 61578 "PS Sales Invoice Card" extends "Sales Invoice"
 {
     layout
     {

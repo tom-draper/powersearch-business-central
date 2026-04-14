@@ -10,7 +10,7 @@ using Microsoft.Projects.RoleCenters;
 // The part is 1×1 px — all UI is the JS overlay injected into the BC shell.
 // Add further role center extensions here if your users have custom ones.
 
-pageextension 50100 "PS Business Mgr RC" extends "Business Manager Role Center"
+pageextension 61556 "PS Business Mgr RC" extends "Business Manager Role Center"
 {
     layout
     {
@@ -24,7 +24,7 @@ pageextension 50100 "PS Business Mgr RC" extends "Business Manager Role Center"
     }
 }
 
-pageextension 50101 "PS Team Member RC" extends "Team Member Role Center"
+pageextension 61557 "PS Team Member RC" extends "Team Member Role Center"
 {
     layout
     {
@@ -38,7 +38,7 @@ pageextension 50101 "PS Team Member RC" extends "Team Member Role Center"
     }
 }
 
-pageextension 50102 "PS Order Processor RC" extends "Order Processor Role Center"
+pageextension 61558 "PS Order Processor RC" extends "Order Processor Role Center"
 {
     layout
     {
@@ -52,7 +52,7 @@ pageextension 50102 "PS Order Processor RC" extends "Order Processor Role Center
     }
 }
 
-pageextension 50103 "PS Accountant RC" extends "Accountant Role Center"
+pageextension 61559 "PS Accountant RC" extends "Accountant Role Center"
 {
     layout
     {
@@ -66,7 +66,7 @@ pageextension 50103 "PS Accountant RC" extends "Accountant Role Center"
     }
 }
 
-pageextension 50104 "PS Sales Manager RC" extends "Sales Manager Role Center"
+pageextension 61560 "PS Sales Manager RC" extends "Sales Manager Role Center"
 {
     layout
     {
@@ -80,7 +80,7 @@ pageextension 50104 "PS Sales Manager RC" extends "Sales Manager Role Center"
     }
 }
 
-pageextension 50105 "PS Warehouse RC" extends "Whse. WMS Role Center"
+pageextension 61561 "PS Warehouse RC" extends "Whse. WMS Role Center"
 {
     layout
     {
@@ -94,7 +94,7 @@ pageextension 50105 "PS Warehouse RC" extends "Whse. WMS Role Center"
     }
 }
 
-pageextension 50106 "PS Project Manager RC" extends "Project Manager Role Center"
+pageextension 61562 "PS Project Manager RC" extends "Project Manager Role Center"
 {
     layout
     {

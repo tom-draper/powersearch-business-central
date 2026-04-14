@@ -12,7 +12,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
 
-page 50100 "PS Part"
+page 61550 "PS Part"
 {
     PageType = CardPart;
     ApplicationArea = All;

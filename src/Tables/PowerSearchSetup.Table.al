@@ -1,6 +1,6 @@
 namespace PowerSearch.BusinessCentral;
 
-table 50100 "PowerSearch Setup"
+table 61581 "PowerSearch Setup"
 {
     Caption = 'PowerSearch Setup';
     DataClassification = CustomerContent;

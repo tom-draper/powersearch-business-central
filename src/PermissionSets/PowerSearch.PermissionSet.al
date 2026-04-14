@@ -14,7 +14,7 @@ using Microsoft.Projects.Project.Job;
 
 /// Grants read access to all tables searched by PowerSearch.
 /// Assign this to every user who needs the search overlay.
-permissionset 50100 "PS-USER"
+permissionset 61579 "PS-USER"
 {
     Assignable = true;
     Caption = 'PowerSearch - User';

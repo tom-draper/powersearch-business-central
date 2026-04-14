@@ -1,6 +1,6 @@
 namespace PowerSearch.BusinessCentral;
 
-page 50101 "PowerSearch Setup"
+page 61551 "PowerSearch Setup"
 {
     PageType = Card;
     Caption = 'PowerSearch Setup';

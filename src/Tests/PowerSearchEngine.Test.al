@@ -5,7 +5,7 @@ namespace PowerSearch.BusinessCentral;
 // project and add a dependency on "Microsoft Test Libraries" to use the full
 // Assert library. The tests below are self-contained and use Error() for failure.
 
-codeunit 50103 "PowerSearch Engine Tests"
+codeunit 61555 "PowerSearch Engine Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
