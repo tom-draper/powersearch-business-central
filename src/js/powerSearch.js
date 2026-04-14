@@ -63,7 +63,8 @@
                 inflightQuery:     null,
                 inflightRequestId: 0,
                 searchTimeoutTimer: null,
-                recentSearches:    []
+                recentSearches:    [],
+                mouseMoved:        false
             };
         }
         s = parentWin.__ps._s;
@@ -260,6 +261,9 @@
         parentWin.addEventListener('keydown', onGlobalKey, true);
         window.addEventListener('keydown', onGlobalKey, true);
 
+        // Track genuine mouse movement so hover doesn't hijack keyboard selection.
+        parentDoc.addEventListener('mousemove', function () { s.mouseMoved = true; });
+
         searchInput.addEventListener('input', onInput);
         searchInput.addEventListener('keydown', onInputNav);
 
@@ -396,6 +400,7 @@
         parentWin.clearTimeout(s.searchTimeoutTimer);
         s.results = data;
         s.selectedIndex = s.results.length > 0 ? 0 : -1;
+        s.mouseMoved = false; // ignore any hover until the mouse physically moves
 
         if (s.results.length === 0) {
             setStatus('No results');
@@ -480,7 +485,7 @@
                 navigate(s.results[parseInt(el.dataset.index, 10)]);
             });
             el.addEventListener('mouseenter', function () {
-                setSelected(parseInt(el.dataset.index, 10));
+                if (s.mouseMoved) setSelected(parseInt(el.dataset.index, 10));
             });
         });
     }
