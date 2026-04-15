@@ -41,8 +41,40 @@
     var debounceTimer = null;
     var overlay, searchInput, resultsContainer, statusEl;
 
+    // ── Host-frame collapse ────────────────────────────────────────────────
+    // BC allocates a visible grid cell for every role-center part even when
+    // the addin content is 1×1 px.  After the addin initialises we walk up
+    // from our iframe to the first ancestor with a meaningful rendered height
+    // and zero it out so no blank space appears on the home page.
+    // Using requestAnimationFrame ensures layout is settled before we read
+    // bounding rects.  The try/catch is a cross-origin guard.
+    function collapseHostFrame() {
+        requestAnimationFrame(function () {
+            try {
+                var frame = window.frameElement;
+                if (!frame) return;
+                var el = frame.parentElement;
+                while (el && el !== parentDoc.body) {
+                    if (el.getBoundingClientRect().height > 2) {
+                        el.style.setProperty('height',         '0',      'important');
+                        el.style.setProperty('min-height',     '0',      'important');
+                        el.style.setProperty('overflow',       'hidden', 'important');
+                        el.style.setProperty('margin-top',     '0',      'important');
+                        el.style.setProperty('margin-bottom',  '0',      'important');
+                        el.style.setProperty('padding-top',    '0',      'important');
+                        el.style.setProperty('padding-bottom', '0',      'important');
+                        return;
+                    }
+                    el = el.parentElement;
+                }
+            } catch (e) { /* cross-origin guard */ }
+        });
+    }
+
     // ── Bootstrap ──────────────────────────────────────────────────────────
     function init() {
+        collapseHostFrame();
+
         if (!parentWin.__ps) parentWin.__ps = {};
 
         // Always re-register this instance as the active AL bridge so
@@ -217,7 +249,7 @@
 
             '.ps-footer-spacer{flex:1;}',
 
-            '#ps-status{font-size:11px;color:#aaa;}',
+            '#ps-status{font-size:11px;color:#aaa;line-height:1;white-space:nowrap;}',
         ].join('');
         parentDoc.head.appendChild(style);
     }
@@ -245,7 +277,7 @@
             '    &nbsp;&nbsp;<kbd>\u21b5</kbd> select' +
             '    &nbsp;&nbsp;<kbd>ESC</kbd> close' +
             '    <span class="ps-footer-spacer"></span>' +
-            '    <span id="ps-status"></span>' +
+            '    <span id="ps-status">\u00a0</span>' +
             '  </div>' +
             '</div>';
 
@@ -582,7 +614,7 @@
     }
 
     function setStatus(msg) {
-        if (statusEl) statusEl.textContent = msg;
+        if (statusEl) statusEl.textContent = msg || '\u00a0';
     }
 
     // ── Icons (inline SVG) ─────────────────────────────────────────────────
