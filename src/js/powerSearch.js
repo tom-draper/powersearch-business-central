@@ -178,15 +178,17 @@
             /* status messages */
             '.ps-empty,.ps-loading,.ps-hint,.ps-error-msg{display:flex;',
             'align-items:center;justify-content:center;gap:8px;padding:22px 16px;',
+            'min-height:58px;box-sizing:border-box;line-height:1.4;',
             'font-size:13px;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;}',
 
             '.ps-empty,.ps-loading,.ps-hint{color:#aaa;}',
             '.ps-error-msg{color:#a80000;}',
+            '.ps-empty svg,.ps-loading svg,.ps-hint svg,.ps-error-msg svg{display:block;flex:0 0 auto;}',
 
             /* spinner */
             '.ps-spinner{width:14px;height:14px;',
             'border:1.5px solid #e0e0e0;border-top-color:#0078d4;',
-            'border-radius:50%;animation:ps-spin .65s linear infinite;}',
+            'border-radius:50%;animation:ps-spin .65s linear infinite;flex:0 0 auto;}',
 
             '@keyframes ps-spin{to{transform:rotate(360deg)}}',
 

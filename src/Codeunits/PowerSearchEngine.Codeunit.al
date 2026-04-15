@@ -556,35 +556,44 @@ codeunit 61552 "PowerSearch Engine"
     var
         Obj: JsonObject;
         SearchTarget: Text;
-        NormedTarget: Text;
-        TitleLower: Text;
-        NormedTitle: Text;
-        QueryLower: Text;
-        NormedQuery: Text;
+        TitleTarget: Text;
+        QueryTarget: Text;
+        QueryTokenCount: Integer;
+        TitleMatchCount: Integer;
+        TargetMatchCount: Integer;
         Score: Integer;
     begin
-        QueryLower   := LowerCase(Query);
-        NormedQuery  := DelChr(QueryLower, '=', '/');
-        TitleLower   := LowerCase(Title);
-        NormedTitle  := DelChr(TitleLower, '=', '/');
+        QueryTarget := NormalizeSearchText(Query);
+        TitleTarget := NormalizeSearchText(Title);
 
-        // Full search target: title + category + aliases.
-        SearchTarget := TitleLower + ' ' + LowerCase(Category) + ' ' + LowerCase(Aliases);
-        // Normalised target strips '/' so "gl" hits "G/L Accounts", "gla" hits "G/L Accounts".
-        NormedTarget := DelChr(SearchTarget, '=', '/');
-
-        if (StrPos(SearchTarget, QueryLower) = 0) and (StrPos(NormedTarget, NormedQuery) = 0) then
+        if QueryTarget = '' then
             exit;
 
-        // Score: exact/normalised title > title starts-with > alias match > category/alias contains.
-        if (TitleLower = QueryLower) or (NormedTitle = NormedQuery) then
+        // Full search target: title + category + aliases.
+        SearchTarget := TitleTarget + ' ' + NormalizeSearchText(Category) + ' ' + NormalizeSearchText(Aliases);
+        QueryTokenCount := CountTokens(QueryTarget);
+        TitleMatchCount := CountMatchingTokens(QueryTarget, TitleTarget);
+        TargetMatchCount := CountMatchingTokens(QueryTarget, SearchTarget);
+
+        if (StrPos(SearchTarget, QueryTarget) = 0) and (TargetMatchCount < QueryTokenCount) then
+            exit;
+
+        // Score: exact title > title starts-with > title token coverage in order >
+        // title token coverage in any order > broad target phrase > broad token coverage.
+        if TitleTarget = QueryTarget then
             Score := 100
-        else if (StrPos(TitleLower, QueryLower) = 1) or (StrPos(NormedTitle, NormedQuery) = 1) then
-            Score := 80
-        else if StrPos(LowerCase(Aliases), QueryLower) = 1 then
-            Score := 60  // alias starts-with
+        else if StrPos(TitleTarget, QueryTarget) = 1 then
+            Score := 90
+        else if (TitleMatchCount = QueryTokenCount) and TokensMatchInOrder(QueryTarget, TitleTarget) then
+            Score := 82
+        else if TitleMatchCount = QueryTokenCount then
+            Score := 74
+        else if StrPos(SearchTarget, QueryTarget) > 0 then
+            Score := 66
+        else if TokensMatchInOrder(QueryTarget, SearchTarget) then
+            Score := 58
         else
-            Score := 40; // alias/category contains
+            Score := 50;
 
         Clear(Obj);
         Obj.Add('type', 'Navigation');
@@ -615,5 +624,126 @@ codeunit 61552 "PowerSearch Engine"
     begin
         if CustomerName = '' then exit(JobNo);
         exit(JobNo + ' · ' + CustomerName);
+    end;
+
+    local procedure NormalizeSearchText(Input: Text): Text
+    var
+        InputLower: Text;
+        Result: Text;
+        Ch: Text[1];
+        i: Integer;
+        PreviousWasSpace: Boolean;
+    begin
+        InputLower := LowerCase(Input);
+
+        for i := 1 to StrLen(InputLower) do begin
+            Ch := CopyStr(InputLower, i, 1);
+            case Ch of
+                'a' .. 'z', '0' .. '9':
+                    begin
+                        Result := Result + Ch;
+                        PreviousWasSpace := false;
+                    end;
+                '&':
+                    begin
+                        if (Result <> '') and (not PreviousWasSpace) then
+                            Result := Result + ' ';
+                        Result := Result + 'and ';
+                        PreviousWasSpace := true;
+                    end;
+                else
+                    begin
+                        if (Result <> '') and (not PreviousWasSpace) then
+                            Result := Result + ' ';
+                        PreviousWasSpace := true;
+                    end;
+            end;
+        end;
+
+        exit(DelChr(Result, '<>', ' '));
+    end;
+
+    local procedure CountTokens(Input: Text): Integer
+    var
+        Remaining: Text;
+        Token: Text;
+        Count: Integer;
+    begin
+        Remaining := Input;
+        repeat
+            Token := NextToken(Remaining);
+            if Token <> '' then
+                Count += 1;
+        until Token = '';
+
+        exit(Count);
+    end;
+
+    local procedure CountMatchingTokens(Query: Text; Target: Text): Integer
+    var
+        Remaining: Text;
+        Token: Text;
+        Count: Integer;
+    begin
+        Remaining := Query;
+        repeat
+            Token := NextToken(Remaining);
+            if Token <> '' then
+                if HasTokenPrefix(Target, Token) then
+                    Count += 1;
+        until Token = '';
+
+        exit(Count);
+    end;
+
+    local procedure TokensMatchInOrder(Query: Text; Target: Text): Boolean
+    var
+        Remaining: Text;
+        Token: Text;
+        PaddedTarget: Text;
+        SearchFrom: Integer;
+        RelativePos: Integer;
+    begin
+        PaddedTarget := ' ' + Target + ' ';
+        Remaining := Query;
+        SearchFrom := 1;
+
+        repeat
+            Token := NextToken(Remaining);
+            if Token <> '' then begin
+                RelativePos := StrPos(CopyStr(PaddedTarget, SearchFrom), ' ' + Token);
+                if RelativePos = 0 then
+                    exit(false);
+                SearchFrom := SearchFrom + RelativePos + StrLen(Token);
+            end;
+        until Token = '';
+
+        exit(true);
+    end;
+
+    local procedure HasTokenPrefix(Target: Text; Token: Text): Boolean
+    begin
+        exit(StrPos(' ' + Target + ' ', ' ' + Token) > 0);
+    end;
+
+    local procedure NextToken(var Remaining: Text): Text
+    var
+        SpacePos: Integer;
+        Token: Text;
+    begin
+        Remaining := DelChr(Remaining, '<>', ' ');
+        if Remaining = '' then
+            exit('');
+
+        SpacePos := StrPos(Remaining, ' ');
+        if SpacePos = 0 then begin
+            Token := Remaining;
+            Remaining := '';
+            exit(Token);
+        end;
+
+        Token := CopyStr(Remaining, 1, SpacePos - 1);
+        Remaining := CopyStr(Remaining, SpacePos + 1);
+        exit(Token);
     end;
 }

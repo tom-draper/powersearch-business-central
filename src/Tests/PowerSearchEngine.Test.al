@@ -103,6 +103,36 @@ codeunit 61555 "PowerSearch Engine Tests"
         AssertEqual('1', Format(ResultArray.Count()), 'Navigation-only search should cap total results at MaxPerType');
     end;
 
+    [Test]
+    procedure NavigationMatchesExpandedTitleTokens()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetNavigationOnlySetup(5);
+        Result := Engine.Search('sales and rec setup', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Expanded navigation query must return valid JSON array. Got: %1', Result);
+        if not HasNavigationTitle(ResultArray, 'Sales & Receivables Setup') then
+            Error('Expected "Sales & Receivables Setup" for query "sales and rec setup". Got: %1', Result);
+    end;
+
+    [Test]
+    procedure NavigationMatchesReorderedTitleTokens()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetNavigationOnlySetup(5);
+        Result := Engine.Search('setup sales and rec', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Reordered navigation query must return valid JSON array. Got: %1', Result);
+        if not HasNavigationTitle(ResultArray, 'Sales & Receivables Setup') then
+            Error('Expected "Sales & Receivables Setup" for query "setup sales and rec". Got: %1', Result);
+    end;
+
     // ── Recent searches boundary conditions ───────────────────────────────
 
     [Test]
@@ -201,5 +231,24 @@ codeunit 61555 "PowerSearch Engine Tests"
         end;
 
         exit(Matches);
+    end;
+
+    local procedure HasNavigationTitle(ResultArray: JsonArray; Title: Text): Boolean
+    var
+        ResultToken: JsonToken;
+        TypeToken: JsonToken;
+        TitleToken: JsonToken;
+        i: Integer;
+    begin
+        for i := 0 to ResultArray.Count() - 1 do begin
+            ResultArray.Get(i, ResultToken);
+            if ResultToken.AsObject().Get('type', TypeToken) then
+                if TypeToken.AsValue().AsText() = 'Navigation' then
+                    if ResultToken.AsObject().Get('title', TitleToken) then
+                        if TitleToken.AsValue().AsText() = Title then
+                            exit(true);
+        end;
+
+        exit(false);
     end;
 }
