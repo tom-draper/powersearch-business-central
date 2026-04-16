@@ -650,7 +650,7 @@ codeunit 61552 "PowerSearch Engine"
 
         // ── Setup / Admin ────────────────────────────────────────────────────
         AddNavResult(Page::"Company Information",         'Company Information',      'Setup',   'company settings administration details address info',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::Currencies,                  'Currencies',               'Setup',   'foreign currency exchange rates fx multi currency rates euro dollar pound',                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::Currencies,                  'Currencies',               'Setup',   'foreign currency exchange rates fx multi currency rates usd eur gbp yun cad aud euro dollar pound yuan',                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Dimension List",                  'Dimensions',               'Setup',   'cost centers departments analysis codes financial dimensions segments',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"User Setup",                  'User Setup',               'Setup',   'users access permissions posting dates allowed dates',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"No. Series",                  'Number Series',            'Setup',   'numbering sequences auto numbers document numbers',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);

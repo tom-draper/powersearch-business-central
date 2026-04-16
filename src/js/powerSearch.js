@@ -64,28 +64,33 @@
     // A global flag prevents re-running on subsequent page navigations.
     function collapseHostFrame() {
         if (parentWin.__ps && parentWin.__ps.hostFrameCollapsed) return;
-        requestAnimationFrame(function () {
-            try {
-                var frame = window.frameElement;
-                if (!frame) return;
-                var el = frame.parentElement;
-                var depth = 0;
-                while (el && el !== parentDoc.body && depth < 5) {
-                    if (el.getBoundingClientRect().height > 2) {
-                        el.style.setProperty('height',         '0',      'important');
-                        el.style.setProperty('min-height',     '0',      'important');
-                        el.style.setProperty('overflow',       'hidden', 'important');
-                        el.style.setProperty('margin-top',     '0',      'important');
-                        el.style.setProperty('margin-bottom',  '0',      'important');
-                        el.style.setProperty('padding-top',    '0',      'important');
-                        el.style.setProperty('padding-bottom', '0',      'important');
-                        if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
-                        return;
+        requestAnimationFrame(() => {
+            requestAnimationFrame(function () {
+                try {
+                    var frame = window.frameElement;
+                    if (!frame) return;
+                    var el = frame.parentElement;
+                    var depth = 0;
+                    while (el && el !== parentDoc.body && depth < 5) {
+                        var h = el.getBoundingClientRect().height;
+                        if (h > 2 && h < 150) {
+                            el.style.setProperty('height',         '0',      'important');
+                            el.style.setProperty('min-height',     '0',      'important');
+                            el.style.setProperty('overflow',       'hidden', 'important');
+                            el.style.setProperty('margin-top',     '0',      'important');
+                            el.style.setProperty('margin-bottom',  '0',      'important');
+                            el.style.setProperty('padding-top',    '0',      'important');
+                            el.style.setProperty('padding-bottom', '0',      'important');
+                            if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
+                            return;
+                        }
+                        el = el.parentElement;
+                        depth++;
                     }
-                    el = el.parentElement;
-                    depth++;
+                } catch (e) {
+                    if (parentWin.__ps?.debug) console.warn('collapseHostFrame failed', e);
                 }
-            } catch (e) { /* cross-origin guard */ }
+            });
         });
     }
 
