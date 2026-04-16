@@ -7,6 +7,7 @@ using Microsoft.Inventory.Counting.Journal;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Requisition;
 
 // ── Items ───────────────────────────────────────────────────────────────────
 
@@ -46,4 +47,9 @@ pageextension 61632 "PS Location Card" extends "Location Card"
 // ── Setup ───────────────────────────────────────────────────────────────────
 
 pageextension 61638 "PS Inventory Setup" extends "Inventory Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+// ── Planning ─────────────────────────────────────────────────────────────────
+
+pageextension 61669 "PS Planning Worksheet" extends "Planning Worksheet"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
