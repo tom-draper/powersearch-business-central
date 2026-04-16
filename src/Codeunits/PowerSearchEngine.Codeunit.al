@@ -34,6 +34,7 @@ using Microsoft.Projects.Project.Journal;
 using Microsoft.Projects.Project.Ledger;
 using Microsoft.Projects.Project.Planning;
 using Microsoft.Projects.TimeSheet;
+using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Inventory.Item;
@@ -613,22 +614,26 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Posted Sales Shipments",    'Posted Sales Shipments',       'Sales',       'deliveries delivery notes shipments despatches dispatches goods out',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Sales Invoices",     'Posted Sales Invoices',        'Sales',       'customer invoices ar invoices billed invoiced history',                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Sales Credit Memos", 'Posted Sales Credit Memos',   'Sales',       'posted credits posted credit notes history',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Customer Posting Groups",      'Customer Posting Groups',              'Finance', 'customer posting groups sales setup receivables setup',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Purchasing ───────────────────────────────────────────────────────
         AddNavResult(Page::"Purchase Orders",          'Purchase Orders',         'Purchasing',  'supplier orders vendor orders po procurement orders buying',                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Purchase Quotes",          'Purchase Quotes',         'Purchasing',  'supplier quotes vendor quotes request for quote rfq inquiry',                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Purchase Invoices",        'Purchase Invoices',       'Purchasing',  'bills supplier invoices vendor invoices draft payable expenses unposted',                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Purchase Credit Memos",    'Purchase Credit Memos',   'Purchasing',  'supplier credits vendor credits supplier returns refunds',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchases & Payables Setup",   'Purchases & Payables Setup','Setup',   'purchases setup payables setup order setup invoice setup vendor setup ap setup order management purchases and payables', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Purchase Receipts", 'Posted Purchase Receipts', 'Purchasing', 'goods received grn receiving receipts goods receipt notes delivery',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Purchase Invoices", 'Posted Purchase Invoices', 'Purchasing', 'supplier invoices vendor invoices paid bills ap invoices history expenses',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Purchase Credit Memos",  'Posted Purchase Credit Memos',  'Purchasing', 'posted supplier credits posted vendor credits history',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Blanket Purchase Orders",        'Blanket Purchase Orders',       'Purchasing', 'blanket orders frame agreements standing orders long term contract supplier',            Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Vendor Posting Groups",      'Vendor Posting Groups',              'Finance', 'vendor posting groups purchases setup payables setup',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Inventory ────────────────────────────────────────────────────────
         AddNavResult(Page::"Item Journal",                'Item Journal',             'Inventory', 'stock adjustment journal inventory adjustment recount write off',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Phys. Inventory Journal",     'Phys. Inventory Journal',  'Inventory', 'physical inventory journal stock count stocktake cycle count',                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Transfer Orders",             'Transfer Orders',          'Inventory', 'stock transfer location transfer inter site inter-site movement',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Location List",                   'Locations',                'Inventory', 'warehouses warehouse sites stores depots bins',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Inventory Posting Groups",      'Inventory Posting Groups',              'Finance', 'inventory posting groups inventory setup',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Finance ──────────────────────────────────────────────────────────
         AddNavResult(Page::"Chart of Accounts",           'Chart of Accounts',        'Finance', 'gl general ledger coa accounts ledger nominal accounts account list',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -655,7 +660,11 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Payment Registration",        'Payment Registration',     'Finance', 'payment registration customer payments cash posting quick pay receipt',                                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"G/L Budget Names",            'G/L Budgets',              'Finance', 'budgets gl budget financial budget forecast annual budget',                                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"General Posting Setup",       'General Posting Setup',    'Finance', 'posting groups general posting matrix setup configuration gl posting',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Gen. Business Posting Groups",       'General Business Posting Groups',    'Finance', 'posting groups general business posting setup configuration gl posting',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Gen. Product Posting Groups",       'General Product Posting Groups',    'Finance', 'posting groups general product posting setup configuration gl posting',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Posting Setup",           'VAT Posting Setup',        'Finance', 'vat setup tax configuration posting groups value added tax gst sales tax',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"VAT Business Posting Groups",           'VAT Business Posting Groups',        'Finance', 'vat setup tax configuration business posting groups value added tax gst sales tax',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"VAT Product Posting Groups",           'VAT Product Posting Groups',        'Finance', 'vat setup tax configuration product posting groups value added tax gst sales tax',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Entries",                 'VAT Entries',              'Finance', 'vat ledger tax entries value added tax transactions gst',                                                                Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Statement",               'VAT Statement',            'Finance', 'vat return statement tax return vat calculation box 1 box 4',                                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Return Period List",      'VAT Returns',              'Finance', 'vat returns submissions filing tax periods hmrc',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
