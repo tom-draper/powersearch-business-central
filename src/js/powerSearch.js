@@ -41,6 +41,16 @@
     var debounceTimer = null;
     var overlay, searchInput, resultsContainer, statusEl;
 
+    function registerInvokeBridge() {
+        if (!parentWin.__ps) parentWin.__ps = {};
+        // Save whatever the previous addin registered so we can restore it
+        // when this addin's iframe unloads.
+        parentWin.__ps.prevInvoke = parentWin.__ps.invoke || null;
+        parentWin.__ps.invoke = function (method, args) {
+            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(method, args);
+        };
+    }
+
     // ── Host-frame collapse ────────────────────────────────────────────────
     // BC allocates a visible grid cell for every role-center part even when
     // the addin content is 1×1 px.  After the addin initialises we walk up
@@ -48,13 +58,19 @@
     // and zero it out so no blank space appears on the home page.
     // Using requestAnimationFrame ensures layout is settled before we read
     // bounding rects.  The try/catch is a cross-origin guard.
+    //
+    // The walk is capped at 5 levels so we never accidentally collapse a
+    // major BC layout container (which caused the startup loading-spinner loop).
+    // A global flag prevents re-running on subsequent page navigations.
     function collapseHostFrame() {
+        if (parentWin.__ps && parentWin.__ps.hostFrameCollapsed) return;
         requestAnimationFrame(function () {
             try {
                 var frame = window.frameElement;
                 if (!frame) return;
                 var el = frame.parentElement;
-                while (el && el !== parentDoc.body) {
+                var depth = 0;
+                while (el && el !== parentDoc.body && depth < 5) {
                     if (el.getBoundingClientRect().height > 2) {
                         el.style.setProperty('height',         '0',      'important');
                         el.style.setProperty('min-height',     '0',      'important');
@@ -63,9 +79,11 @@
                         el.style.setProperty('margin-bottom',  '0',      'important');
                         el.style.setProperty('padding-top',    '0',      'important');
                         el.style.setProperty('padding-bottom', '0',      'important');
+                        if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
                         return;
                     }
                     el = el.parentElement;
+                    depth++;
                 }
             } catch (e) { /* cross-origin guard */ }
         });
@@ -79,9 +97,7 @@
 
         // Always re-register this instance as the active AL bridge so
         // InvokeExtensibilityMethod is called from the current page context.
-        parentWin.__ps.invoke = function (method, args) {
-            Microsoft.Dynamics.NAV.InvokeExtensibilityMethod(method, args);
-        };
+        registerInvokeBridge();
 
         // Query cache survives page navigation.
         if (!parentWin.__ps.cache) parentWin.__ps.cache = { keys: [], map: {} };
@@ -101,6 +117,10 @@
         }
         s = parentWin.__ps._s;
 
+        // Install the permanent '/' / Escape key handler once per page session.
+        // Must be called after parentWin.__ps is initialised.
+        installGlobalKeyHandler();
+
         // Always grab DOM refs so this instance can render results even when
         // the overlay was created by an earlier addin on a previous page load.
         if (parentDoc.getElementById('ps-overlay')) {
@@ -108,6 +128,7 @@
             searchInput      = parentDoc.getElementById('ps-input');
             resultsContainer = parentDoc.getElementById('ps-results');
             statusEl         = parentDoc.getElementById('ps-status');
+            bindEvents();
             Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
             return;
         }
@@ -290,38 +311,103 @@
         statusEl         = parentDoc.getElementById('ps-status');
     }
 
-    // ── Events ─────────────────────────────────────────────────────────────
-    function bindEvents() {
-        parentWin.addEventListener('keydown', onGlobalKey, true);
-        window.addEventListener('keydown', onGlobalKey, true);
+    // ── Global key handler — registered once, never removed ───────────────
+    // Tying onGlobalKey to addin iframe lifetimes caused two bugs:
+    //   1. The handler was removed when a sub-page addin took ownership and
+    //      then the chain failed to restore it on navigation back.
+    //   2. show()/hide() used stale module-level DOM refs from whichever
+    //      closure happened to own the handler.
+    //
+    // Fix: one permanent capture-phase listener on parentWin (guarded by
+    // __ps.globalKeyReady so multiple addin loads don't stack it).  It
+    // dispatches through parentWin.__ps.doShow / doHide, which every addin
+    // updates in bindEvents() so the call always reaches a live closure.
+    function installGlobalKeyHandler() {
+        if (parentWin.__ps.globalKeyReady) return;
+        parentWin.__ps.globalKeyReady = true;
 
-        // Track genuine mouse movement so hover doesn't hijack keyboard selection.
-        parentDoc.addEventListener('mousemove', function () { s.mouseMoved = true; });
+        parentWin.addEventListener('keydown', function (e) {
+            var ps = parentWin.__ps;
+            if (!ps || !ps._s) return;
+            var shared = ps._s;
 
-        searchInput.addEventListener('input', onInput);
-        searchInput.addEventListener('keydown', onInputNav);
-
-        parentDoc.getElementById('ps-backdrop').addEventListener('click', hide);
+            if (e.key === 'Escape' && shared.isVisible) {
+                e.stopPropagation();
+                e.preventDefault();
+                if (ps.doHide) ps.doHide();
+                return;
+            }
+            if (e.key === '/' && e.ctrlKey && !shared.isVisible) {
+                e.stopPropagation();
+                e.preventDefault();
+                if (ps.doShow) ps.doShow();
+                return;
+            }
+            if (e.key === '/' && !e.ctrlKey && !shared.isVisible && !isEditable(e.target)) {
+                e.stopPropagation();
+                e.preventDefault();
+                if (ps.doShow) ps.doShow();
+            }
+        }, true);
     }
 
-    function onGlobalKey(e) {
-        if (e.key === 'Escape' && s.isVisible) {
-            e.stopPropagation();
-            e.preventDefault();
-            hide();
-            return;
+    // ── Per-addin events (input / backdrop / mouse) ────────────────────────
+    // These stay per-addin so they always run in the live iframe context
+    // (important for debounceTimer and resultsContainer).  We swap them out
+    // on each navigation rather than stacking them.
+    function bindEvents() {
+        var prev = parentWin.__ps.boundHandlers;
+        var backdrop = parentDoc.getElementById('ps-backdrop');
+
+        if (prev) {
+            if (prev.doc && prev.onMouseMove) prev.doc.removeEventListener('mousemove', prev.onMouseMove);
+            if (prev.input && prev.onInput) prev.input.removeEventListener('input', prev.onInput);
+            if (prev.input && prev.onInputNav) prev.input.removeEventListener('keydown', prev.onInputNav);
+            if (prev.backdrop && prev.onHide) prev.backdrop.removeEventListener('click', prev.onHide);
         }
-        if (e.key === '/' && e.ctrlKey && !s.isVisible) {
-            e.stopPropagation();
-            e.preventDefault();
-            show();
-            return;
-        }
-        if (e.key === '/' && !e.ctrlKey && !s.isVisible && !isEditable(e.target)) {
-            e.stopPropagation();
-            e.preventDefault();
-            show();
-        }
+
+        var handlers = {
+            doc:        parentDoc,
+            input:      searchInput,
+            backdrop:   backdrop,
+            onMouseMove: function () { s.mouseMoved = true; },
+            onInput:    onInput,
+            onInputNav: onInputNav,
+            onHide:     hide
+        };
+
+        parentDoc.addEventListener('mousemove', handlers.onMouseMove);
+        searchInput.addEventListener('input', handlers.onInput);
+        searchInput.addEventListener('keydown', handlers.onInputNav);
+        backdrop.addEventListener('click', handlers.onHide);
+        parentWin.__ps.boundHandlers = handlers;
+
+        // Capture previous pointers before overwriting, so we can restore
+        // them when this addin's iframe unloads. This keeps the permanent key
+        // handler pointing at a still-live addin's show/hide even after a
+        // sub-page addin (e.g. customer card) has been destroyed.
+        var prevDoShow = parentWin.__ps.doShow || null;
+        var prevDoHide = parentWin.__ps.doHide || null;
+        var prevInvoke = parentWin.__ps.prevInvoke || null; // set by registerInvokeBridge()
+        parentWin.__ps.doShow = show;
+        parentWin.__ps.doHide = hide;
+
+        window.addEventListener('unload', function () {
+            if (!parentWin.__ps) return;
+            // Remove per-addin listeners only if we still own them.
+            if (parentWin.__ps.boundHandlers === handlers) {
+                if (handlers.doc && handlers.onMouseMove) handlers.doc.removeEventListener('mousemove', handlers.onMouseMove);
+                if (handlers.input && handlers.onInput) handlers.input.removeEventListener('input', handlers.onInput);
+                if (handlers.input && handlers.onInputNav) handlers.input.removeEventListener('keydown', handlers.onInputNav);
+                if (handlers.backdrop && handlers.onHide) handlers.backdrop.removeEventListener('click', handlers.onHide);
+                parentWin.__ps.boundHandlers = null;
+            }
+            // Restore pointers to the previous live addin so the permanent key
+            // handler and the AL invoke bridge keep working after this iframe dies.
+            if (parentWin.__ps.doShow === show) parentWin.__ps.doShow = prevDoShow;
+            if (parentWin.__ps.doHide === hide) parentWin.__ps.doHide = prevDoHide;
+            if (prevInvoke) parentWin.__ps.invoke = prevInvoke;
+        });
     }
 
     function isEditable(el) {
@@ -334,7 +420,7 @@
     }
 
     function onInput() {
-        clearTimeout(debounceTimer);
+        parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
 
         var q = searchInput.value.trim();
@@ -357,7 +443,7 @@
             return;
         }
 
-        debounceTimer = setTimeout(function () {
+        debounceTimer = parentWin.setTimeout(function () {
             var requestId = s.inflightRequestId + 1;
             showLoading();
             s.inflightQuery = q;
@@ -384,19 +470,45 @@
     }
 
     // ── Show / Hide ────────────────────────────────────────────────────────
+    // Always re-query the DOM so these functions remain correct even when
+    // invoked via parentWin.__ps.doShow / doHide after an addin reload.
+    // IMPORTANT: do NOT call registerInvokeBridge() here — this function may
+    // be called via doShow from a closure whose iframe has already unloaded,
+    // in which case Microsoft.Dynamics.NAV would be dead.  The invoke bridge
+    // is managed entirely by init() + bindEvents() unload restore.
     function show() {
         if (s.isVisible) return;
+        var overlayEl = parentDoc.getElementById('ps-overlay');
+        var inputEl   = parentDoc.getElementById('ps-input');
+        if (!overlayEl || !inputEl) return;
+        // Refresh module-level refs so helpers (renderEmpty, setStatus, etc.)
+        // use live DOM nodes regardless of which closure owns doShow.
+        overlay          = overlayEl;
+        searchInput      = inputEl;
+        resultsContainer = parentDoc.getElementById('ps-results');
+        statusEl         = parentDoc.getElementById('ps-status');
+        // Re-attach input/backdrop handlers using THIS closure's functions.
+        // The sub-page addin's unload handler will have removed them; doing
+        // remove+add is idempotent if they were never removed.
+        var backdrop = parentDoc.getElementById('ps-backdrop');
+        inputEl.removeEventListener('input',   onInput);
+        inputEl.addEventListener   ('input',   onInput);
+        inputEl.removeEventListener('keydown', onInputNav);
+        inputEl.addEventListener   ('keydown', onInputNav);
+        if (backdrop) {
+            backdrop.removeEventListener('click', hide);
+            backdrop.addEventListener   ('click', hide);
+        }
         s.isVisible = true;
         s.results = [];
         s.selectedIndex = -1;
         s.inflightQuery = null;
         s.inflightRequestId = 0;
-        searchInput.value = '';
+        inputEl.value = '';
         setStatus('');
         renderEmpty();
-        overlay.classList.add('ps-visible');
-        setTimeout(function () { searchInput.focus(); }, 30);
-        // Clear cache on each open so stale data from a previous session isn't served.
+        overlayEl.classList.add('ps-visible');
+        parentWin.setTimeout(function () { inputEl.focus(); }, 30);
         if (parentWin.__ps && parentWin.__ps.cache) {
             parentWin.__ps.cache = { keys: [], map: {} };
         }
@@ -404,13 +516,15 @@
 
     function hide() {
         if (!s.isVisible) return;
+        var overlayEl = parentDoc.getElementById('ps-overlay');
+        var inputEl   = parentDoc.getElementById('ps-input');
         s.isVisible = false;
-        clearTimeout(debounceTimer);
+        parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
         s.inflightQuery = null;
         s.inflightRequestId = 0;
-        overlay.classList.remove('ps-visible');
-        searchInput.blur();
+        if (overlayEl) overlayEl.classList.remove('ps-visible');
+        if (inputEl) inputEl.blur();
     }
 
     function renderEmpty() {
