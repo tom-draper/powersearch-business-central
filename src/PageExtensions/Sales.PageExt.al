@@ -5,6 +5,7 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
+using Microsoft.Sales.Pricing;
 
 // ── Customers ───────────────────────────────────────────────────────────────
 
@@ -82,4 +83,15 @@ pageextension 61603 "PS Cust Ledg Entries" extends "Customer Ledger Entries"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
 
 pageextension 61612 "PS SalesRecv Setup" extends "Sales & Receivables Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+// ── Pricing ──────────────────────────────────────────────────────────────────
+
+pageextension 61746 "PS Sales Price List" extends "Sales Price List"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61747 "PS Customer Price Groups" extends "Customer Price Groups"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61748 "PS Customer Discount Groups" extends "Customer Disc. Groups"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }

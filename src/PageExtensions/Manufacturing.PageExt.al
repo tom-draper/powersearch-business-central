@@ -8,6 +8,7 @@ using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Forecast;
+using Microsoft.Manufacturing.Journal;
 
 pageextension 61656 "PS Manufacturing Setup" extends "Manufacturing Setup"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
@@ -49,4 +50,13 @@ pageextension 61668 "PS Capacity Ledger Entries" extends "Capacity Ledger Entrie
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
 
 pageextension 61670 "PS Demand Forecast" extends "Demand Forecast Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61741 "PS Production Journal" extends "Production Journal"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61742 "PS Output Journal" extends "Output Journal"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61743 "PS Consumption Journal" extends "Consumption Journal"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }

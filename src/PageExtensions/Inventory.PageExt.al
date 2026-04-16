@@ -53,3 +53,11 @@ pageextension 61638 "PS Inventory Setup" extends "Inventory Setup"
 
 pageextension 61669 "PS Planning Worksheet" extends "Planning Worksheet"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+// ── SKUs & costing ───────────────────────────────────────────────────────────
+
+pageextension 61744 "PS Stockkeeping Unit List" extends "Stockkeeping Unit List"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61745 "PS Item Charges" extends "Item Charges"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }

@@ -2,7 +2,6 @@ namespace PowerSearch.BusinessCentral;
 
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Finance.VAT.Reporting;
-using Microsoft.Finance.VAT.Registration;
 using Microsoft.Finance.VAT.Ledger;
 
 pageextension 61693 "PS VAT Posting Setup" extends "VAT Posting Setup"
