@@ -111,8 +111,10 @@
                 inflightQuery:     null,
                 inflightRequestId: 0,
                 searchTimeoutTimer: null,
+                loadingTimer:      null,
                 recentSearches:    [],
-                mouseMoved:        false
+                mouseMoved:        false,
+                slashOverrideUntil: 0
             };
         }
         s = parentWin.__ps._s;
@@ -120,6 +122,7 @@
         // Install the permanent '/' / Escape key handler once per page session.
         // Must be called after parentWin.__ps is initialised.
         installGlobalKeyHandler();
+        runPostNavigateCleanup();
 
         // Always grab DOM refs so this instance can render results even when
         // the overlay was created by an earlier addin on a previous page load.
@@ -343,6 +346,14 @@
                 if (ps.doShow) ps.doShow();
                 return;
             }
+            if (e.key === '/' && !e.ctrlKey && !shared.isVisible &&
+                isEditable(e.target) && Date.now() < (shared.slashOverrideUntil || 0)) {
+                e.stopPropagation();
+                e.preventDefault();
+                if (e.target && typeof e.target.blur === 'function') e.target.blur();
+                if (ps.doShow) ps.doShow();
+                return;
+            }
             if (e.key === '/' && !e.ctrlKey && !shared.isVisible && !isEditable(e.target)) {
                 e.stopPropagation();
                 e.preventDefault();
@@ -419,9 +430,37 @@
         return false;
     }
 
+    function runPostNavigateCleanup() {
+        var until = parentWin.__ps && parentWin.__ps.postNavigateBlurUntil;
+        if (!until || Date.now() >= until) return;
+
+        s.slashOverrideUntil = until;
+
+        // BC may autofocus the first field after async page rendering, so
+        // retry blur a few times during the short post-navigation window.
+        [40, 160, 400, 900].forEach(function (delay) {
+            parentWin.setTimeout(function () {
+                var active = parentDoc.activeElement;
+                if (!active || active === searchInput) return;
+                if (!s.isVisible && isEditable(active) && Date.now() < until &&
+                    typeof active.blur === 'function') {
+                    active.blur();
+                }
+            }, delay);
+        });
+
+        parentWin.setTimeout(function () {
+            if (s.slashOverrideUntil === until) s.slashOverrideUntil = 0;
+            if (parentWin.__ps && parentWin.__ps.postNavigateBlurUntil === until) {
+                parentWin.__ps.postNavigateBlurUntil = 0;
+            }
+        }, Math.max(0, until - Date.now()) + 25);
+    }
+
     function onInput() {
         parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
+        parentWin.clearTimeout(s.loadingTimer);
 
         var q = searchInput.value.trim();
 
@@ -445,9 +484,22 @@
 
         debounceTimer = parentWin.setTimeout(function () {
             var requestId = s.inflightRequestId + 1;
-            showLoading();
             s.inflightQuery = q;
             s.inflightRequestId = requestId;
+
+            // When the previous state was "No results", defer the loading
+            // indicator slightly so quick empty responses do not flash.
+            if (s.results.length === 0 && resultsContainer &&
+                resultsContainer.textContent.indexOf('No results found') >= 0) {
+                s.loadingTimer = parentWin.setTimeout(function () {
+                    if (s.inflightRequestId === requestId && s.inflightQuery === q) {
+                        showLoading();
+                    }
+                }, 180);
+            } else {
+                showLoading();
+            }
+
             parentWin.__ps.invoke('OnSearch', [q]);
 
             s.searchTimeoutTimer = parentWin.setTimeout(function () {
@@ -455,6 +507,7 @@
 
                 s.inflightQuery = null;
                 s.inflightRequestId = 0;
+                s.loadingTimer = null;
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
                     ' Search timed out. Please try again.</div>';
@@ -725,6 +778,11 @@
     }
 
     function navigate(r) {
+        var postNavigateUntil = Date.now() + 1500;
+        if (parentWin.__ps) {
+            parentWin.__ps.postNavigateBlurUntil = postNavigateUntil;
+        }
+        s.slashOverrideUntil = postNavigateUntil;
         hide();
         parentWin.__ps.invoke('OnNavigate', [r.type, r.id]);
     }
@@ -779,6 +837,8 @@
     window.SetSearchResults = function (json) {
         var data;
         try { data = JSON.parse(json); } catch (e) { data = []; }
+        parentWin.clearTimeout(s.loadingTimer);
+        s.loadingTimer = null;
 
         // Discard late responses that arrived after the user changed the query.
         var currentQ = searchInput ? searchInput.value.trim() : '';
