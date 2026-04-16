@@ -16,7 +16,7 @@ page 61550 "PS Part"
 {
     PageType = CardPart;
     ApplicationArea = All;
-    Caption = 'PowerSearch';
+    Caption = ' ';
     // 1×1 px — all UI is the JS overlay injected into the BC shell.
 
     layout
