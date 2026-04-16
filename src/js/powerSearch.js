@@ -436,18 +436,26 @@
     }
 
     function runPostNavigateCleanup() {
-        var until = parentWin.__ps && parentWin.__ps.postNavigateBlurUntil;
-        if (!until || Date.now() >= until) return;
+        // postNavigateBlurUntil is set by navigate() as a flag indicating a
+        // PS-initiated navigation just happened.  We treat it as a boolean —
+        // whether it has already expired doesn't matter; the important thing is
+        // that this addin loaded because of a PS navigation.  We reset the
+        // override window to a fresh 1500 ms from NOW (page-ready time) so it
+        // doesn't expire before the user can even see the new page.
+        var flag = parentWin.__ps && parentWin.__ps.postNavigateBlurUntil;
+        if (!flag) return;
 
-        s.slashOverrideUntil = until;
+        var freshUntil = Date.now() + 1500;
+        s.slashOverrideUntil = freshUntil;
+        parentWin.__ps.postNavigateBlurUntil = 0; // consume the flag
 
         // BC may autofocus the first field after async page rendering, so
-        // retry blur a few times during the short post-navigation window.
+        // retry blur a few times during the post-navigation window.
         [40, 160, 400, 900].forEach(function (delay) {
             parentWin.setTimeout(function () {
                 var active = parentDoc.activeElement;
                 if (!active || active === searchInput) return;
-                if (!s.isVisible && isEditable(active) && Date.now() < until &&
+                if (!s.isVisible && isEditable(active) && Date.now() < freshUntil &&
                     typeof active.blur === 'function') {
                     active.blur();
                 }
@@ -455,11 +463,8 @@
         });
 
         parentWin.setTimeout(function () {
-            if (s.slashOverrideUntil === until) s.slashOverrideUntil = 0;
-            if (parentWin.__ps && parentWin.__ps.postNavigateBlurUntil === until) {
-                parentWin.__ps.postNavigateBlurUntil = 0;
-            }
-        }, Math.max(0, until - Date.now()) + 25);
+            if (s.slashOverrideUntil === freshUntil) s.slashOverrideUntil = 0;
+        }, 1525);
     }
 
     function onInput() {
