@@ -1,27 +1,33 @@
 namespace PowerSearch.BusinessCentral;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Sales.Document;
-using Microsoft.HumanResources.Employee;
-using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
-using Microsoft.Bank.Ledger;
-using Microsoft.Inventory.Ledger;
+using Microsoft.Sales.Setup;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
+using Microsoft.Purchases.Setup;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
-using Microsoft.Bank.Reconciliation;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.Currency;
+using Microsoft.Bank.Ledger;
+using Microsoft.Bank.Reconciliation;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Transfer;
+using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Counting.Journal;
+using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.HumanResources.Employee;
+using Microsoft.HumanResources.Setup;
+using Microsoft.Projects.Project.Job;
 using Microsoft.Foundation.Company;
 using Microsoft.Finance.Dimension;
 using System.Security.User;
-using Microsoft.Sales.Setup;
-using Microsoft.Inventory.Location;
-using Microsoft.Inventory.Transfer;
-using Microsoft.Inventory.Counting.Journal;
-using Microsoft.Inventory.Journal;
-using Microsoft.Purchases.History;
-using Microsoft.Purchases.Document;
-using Microsoft.Sales.History;
-using Microsoft.Projects.Project.Job;
 
 // Broaden overlay coverage so the PS control add-in stays available after
 // navigating to common setup, journal, history, and ledger pages.
@@ -378,3 +384,93 @@ pageextension 61612 "PS SalesRecv Setup" extends "Sales & Receivables Setup"
         }
     }
 }
+
+// ── Card pages missing from list-only coverage ──────────────────────────────
+
+pageextension 61613 "PS Sales Quote Card" extends "Sales Quote"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61614 "PS Sales Credit Memo Card" extends "Sales Credit Memo"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61615 "PS Sales Return Order Card" extends "Sales Return Order"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61616 "PS Blanket Sales Order Card" extends "Blanket Sales Order"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61617 "PS Purchase Quote Card" extends "Purchase Quote"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61618 "PS Purchase Credit Memo Card" extends "Purchase Credit Memo"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61619 "PS Purchase Return Orders" extends "Purchase Return Orders"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61620 "PS Purchase Return Order Card" extends "Purchase Return Order"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61621 "PS Blanket Purchase Order Card" extends "Blanket Purchase Order"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61622 "PS Posted Sales Credit Memos" extends "Posted Sales Credit Memos"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61623 "PS Posted Sales Credit Memo" extends "Posted Sales Credit Memo"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61624 "PS Posted Sales Shipment" extends "Posted Sales Shipment"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61625 "PS Posted Purch. Credit Memo" extends "Posted Purchase Credit Memo"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61626 "PS Posted Purchase Receipt" extends "Posted Purchase Receipt"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61627 "PS Fixed Asset Card" extends "Fixed Asset Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61628 "PS Employee Card" extends "Employee Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61629 "PS Job Card" extends "Job Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61630 "PS Bank Account Card" extends "Bank Account Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61631 "PS Transfer Order Card" extends "Transfer Order"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61632 "PS Location Card" extends "Location Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61633 "PS G/L Account Card" extends "G/L Account Card"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+// ── Additional journals ─────────────────────────────────────────────────────
+
+pageextension 61634 "PS Sales Journal" extends "Sales Journal"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61635 "PS Purchase Journal" extends "Purchase Journal"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+// ── Setup & finance ─────────────────────────────────────────────────────────
+
+pageextension 61636 "PS General Ledger Setup" extends "General Ledger Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61637 "PS Purchases & Payables Setup" extends "Purchases & Payables Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61638 "PS Inventory Setup" extends "Inventory Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61639 "PS Human Resources Setup" extends "Human Resources Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61640 "PS Currencies" extends "Currencies"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
