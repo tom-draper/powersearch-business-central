@@ -80,6 +80,21 @@ table 61581 "PowerSearch Setup"
             Caption = 'Search Pages / Navigation';
             InitValue = true;
         }
+        field(32; "Search Employees"; Boolean)
+        {
+            Caption = 'Search Employees';
+            InitValue = true;
+        }
+        field(33; "Search Fixed Assets"; Boolean)
+        {
+            Caption = 'Search Fixed Assets';
+            InitValue = true;
+        }
+        field(34; "Search Resources"; Boolean)
+        {
+            Caption = 'Search Resources';
+            InitValue = true;
+        }
     }
 
     keys
@@ -108,6 +123,9 @@ table 61581 "PowerSearch Setup"
             Setup."Search Bank Accounts" := true;
             Setup."Search Jobs" := true;
             Setup."Search Navigation" := true;
+            Setup."Search Employees" := true;
+            Setup."Search Fixed Assets" := true;
+            Setup."Search Resources" := true;
             Setup.Insert();
         end;
         exit(Setup);

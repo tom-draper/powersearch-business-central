@@ -38,6 +38,16 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Customers - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 4241975089 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Employees</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Employees - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1928725781 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Fixed Assets</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Fixed Assets - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3862216370 - Field 3919214524 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search G/L Accounts</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -67,6 +77,11 @@
           <source>Search Purchase Orders</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Purchase Orders - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 2627533001 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Resources</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Resources - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3862216370 - Field 1614567064 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search Sales Invoices</source>
