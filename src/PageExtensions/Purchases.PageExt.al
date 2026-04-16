@@ -83,3 +83,6 @@ pageextension 61604 "PS Vend Ledg Entries" extends "Vendor Ledger Entries"
 
 pageextension 61637 "PS Purchases & Payables Setup" extends "Purchases & Payables Setup"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61734 "PS Vendor Posting Groups" extends "Vendor Posting Groups"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }

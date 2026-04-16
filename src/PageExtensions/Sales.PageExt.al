@@ -85,6 +85,9 @@ pageextension 61603 "PS Cust Ledg Entries" extends "Customer Ledger Entries"
 pageextension 61612 "PS SalesRecv Setup" extends "Sales & Receivables Setup"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
 
+pageextension 61733 "PS Customer Posting Groups" extends "Customer Posting Groups"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
 // ── Pricing ──────────────────────────────────────────────────────────────────
 
 pageextension 61746 "PS Sales Price List" extends "Sales Price List"

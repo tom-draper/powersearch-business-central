@@ -46,6 +46,9 @@ pageextension 61632 "PS Location Card" extends "Location Card"
 
 // ── Setup ───────────────────────────────────────────────────────────────────
 
+pageextension 61735 "PS Inventory Posting Setup" extends "Inventory Posting Setup"
+{ layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
 pageextension 61638 "PS Inventory Setup" extends "Inventory Setup"
 { layout { addfirst(factboxes) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
 
