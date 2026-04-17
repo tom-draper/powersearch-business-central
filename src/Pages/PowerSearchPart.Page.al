@@ -80,6 +80,10 @@ page 61550 "PS Part"
         Contact: Record Contact;
         SalesInvHeader: Record "Sales Invoice Header";
         PurchInvHeader: Record "Purch. Inv. Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         BankAccount: Record "Bank Account";
         Job: Record Job;
         TransferHeader: Record "Transfer Header";
@@ -88,6 +92,8 @@ page 61550 "PS Part"
         ReportId: Integer;
     begin
         case RecordType of
+            'Calculator':
+                CurrPage.SearchAddin.SetSearchQuery(RecordId);
             'Report':
                 if Evaluate(ReportId, RecordId) then
                     Report.RunModal(ReportId);
@@ -236,6 +242,26 @@ page 61550 "PS Part"
                     if Job.FindFirst() then
                         Page.Run(Page::"Job Card", Job);
                 end;
+
+            'PostedSalesCreditMemo':
+                if SalesCrMemoHeader.Get(RecordId) then
+                    Page.Run(Page::"Posted Sales Credit Memo", SalesCrMemoHeader);
+
+            'PostedSalesShipment':
+                if SalesShipmentHeader.Get(RecordId) then
+                    Page.Run(Page::"Posted Sales Shipment", SalesShipmentHeader);
+
+            'PostedPurchaseReceipt':
+                if PurchRcptHeader.Get(RecordId) then
+                    Page.Run(Page::"Posted Purchase Receipt", PurchRcptHeader);
+
+            'PostedPurchaseCreditMemo':
+                if PurchCrMemoHeader.Get(RecordId) then
+                    Page.Run(Page::"Posted Purchase Credit Memo", PurchCrMemoHeader);
+
+            'TransferOrder':
+                if TransferHeader.Get(RecordId) then
+                    Page.Run(Page::"Transfer Order", TransferHeader);
         end;
     end;
 }

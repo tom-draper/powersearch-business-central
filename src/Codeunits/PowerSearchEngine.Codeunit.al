@@ -70,6 +70,8 @@ using Microsoft.Warehouse.Structure;
 using System.Automation;
 using System.Email;
 using System.Security.User;
+using System.Reflection;
+using System.Text;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Company;
@@ -114,6 +116,7 @@ codeunit 61552 "PowerSearch Engine"
 
         if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
         if Setup."Search Reports" then SearchReports(Query, MaxPerType, ResultArray);
+        TryGetCalculator(Query, ResultArray);
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -122,6 +125,11 @@ codeunit 61552 "PowerSearch Engine"
         if Setup."Search Purchase Orders" then SearchPurchaseOrders(Query, MaxPerType, ResultArray);
         if Setup."Search Sales Invoices" then SearchSalesInvoices(Query, MaxPerType, ResultArray);
         if Setup."Search Purchase Invoices" then SearchPurchaseInvoices(Query, MaxPerType, ResultArray);
+        if Setup."Search Posted Sales Cr. Memos" then SearchPostedSalesCreditMemos(Query, MaxPerType, ResultArray);
+        if Setup."Search Posted Sales Shipments" then SearchPostedSalesShipments(Query, MaxPerType, ResultArray);
+        if Setup."Search Posted Purch. Receipts" then SearchPostedPurchaseReceipts(Query, MaxPerType, ResultArray);
+        if Setup."Search Posted Purch. Cr. Memos" then SearchPostedPurchaseCreditMemos(Query, MaxPerType, ResultArray);
+        if Setup."Search Transfer Orders" then SearchTransferOrders(Query, MaxPerType, ResultArray);
         if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
         if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
         if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
@@ -160,6 +168,11 @@ codeunit 61552 "PowerSearch Engine"
         Setup."Search Fixed Assets" := true;
         Setup."Search Resources" := true;
         Setup."Search Reports" := true;
+        Setup."Search Posted Sales Cr. Memos" := true;
+        Setup."Search Posted Sales Shipments" := true;
+        Setup."Search Posted Purch. Receipts" := true;
+        Setup."Search Posted Purch. Cr. Memos" := true;
+        Setup."Search Transfer Orders" := true;
         Setup."Search Navigation" := true;
     end;
 
@@ -890,6 +903,182 @@ codeunit 61552 "PowerSearch Engine"
         Obj.Add('subtitle', Category + ' Report');
 
         AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
+    end;
+
+    local procedure SearchPostedSalesCreditMemos(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Obj: JsonObject;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        SalesCrMemoHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
+        SalesCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
+        SalesCrMemoHeader.FilterGroup(-1);
+        SalesCrMemoHeader.SetFilter("No.", '@' + Query + '*');
+        SalesCrMemoHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
+        SalesCrMemoHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesCrMemoHeader.FilterGroup(0);
+
+        if SalesCrMemoHeader.FindSet() then
+            repeat
+                Clear(Obj);
+                Obj.Add('type', 'PostedSalesCreditMemo');
+                Obj.Add('id', SalesCrMemoHeader."No.");
+                Obj.Add('title', 'SCM ' + SalesCrMemoHeader."No.");
+                Obj.Add('subtitle', SalesCrMemoHeader."Sell-to Customer Name");
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesCrMemoHeader."No.", SalesCrMemoHeader."Sell-to Customer Name", Query));
+            until SalesCrMemoHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure SearchPostedSalesShipments(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        Obj: JsonObject;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        SalesShipmentHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
+        SalesShipmentHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
+        SalesShipmentHeader.FilterGroup(-1);
+        SalesShipmentHeader.SetFilter("No.", '@' + Query + '*');
+        SalesShipmentHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
+        SalesShipmentHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesShipmentHeader.FilterGroup(0);
+
+        if SalesShipmentHeader.FindSet() then
+            repeat
+                Clear(Obj);
+                Obj.Add('type', 'PostedSalesShipment');
+                Obj.Add('id', SalesShipmentHeader."No.");
+                Obj.Add('title', 'SS ' + SalesShipmentHeader."No.");
+                Obj.Add('subtitle', SalesShipmentHeader."Sell-to Customer Name");
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesShipmentHeader."No.", SalesShipmentHeader."Sell-to Customer Name", Query));
+            until SalesShipmentHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure SearchPostedPurchaseReceipts(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        Obj: JsonObject;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        PurchRcptHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Shipment No.");
+        PurchRcptHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
+        PurchRcptHeader.FilterGroup(-1);
+        PurchRcptHeader.SetFilter("No.", '@' + Query + '*');
+        PurchRcptHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
+        PurchRcptHeader.SetFilter("Vendor Shipment No.", '@*' + Query + '*');
+        PurchRcptHeader.FilterGroup(0);
+
+        if PurchRcptHeader.FindSet() then
+            repeat
+                Clear(Obj);
+                Obj.Add('type', 'PostedPurchaseReceipt');
+                Obj.Add('id', PurchRcptHeader."No.");
+                Obj.Add('title', 'PR ' + PurchRcptHeader."No.");
+                Obj.Add('subtitle', PurchRcptHeader."Buy-from Vendor Name");
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchRcptHeader."No.", PurchRcptHeader."Buy-from Vendor Name", Query));
+            until PurchRcptHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure SearchPostedPurchaseCreditMemos(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        Obj: JsonObject;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        PurchCrMemoHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Cr. Memo No.");
+        PurchCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
+        PurchCrMemoHeader.FilterGroup(-1);
+        PurchCrMemoHeader.SetFilter("No.", '@' + Query + '*');
+        PurchCrMemoHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
+        PurchCrMemoHeader.SetFilter("Vendor Cr. Memo No.", '@*' + Query + '*');
+        PurchCrMemoHeader.FilterGroup(0);
+
+        if PurchCrMemoHeader.FindSet() then
+            repeat
+                Clear(Obj);
+                Obj.Add('type', 'PostedPurchaseCreditMemo');
+                Obj.Add('id', PurchCrMemoHeader."No.");
+                Obj.Add('title', 'PCM ' + PurchCrMemoHeader."No.");
+                Obj.Add('subtitle', PurchCrMemoHeader."Buy-from Vendor Name");
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchCrMemoHeader."No.", PurchCrMemoHeader."Buy-from Vendor Name", Query));
+            until PurchCrMemoHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure SearchTransferOrders(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        TransferHeader: Record "Transfer Header";
+        Obj: JsonObject;
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        TransferHeader.SetLoadFields("No.", "Transfer-from Code", "Transfer-to Code");
+        TransferHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
+        TransferHeader.FilterGroup(-1);
+        TransferHeader.SetFilter("No.", '@' + Query + '*');
+        TransferHeader.SetFilter("Transfer-from Code", '@*' + Query + '*');
+        TransferHeader.SetFilter("Transfer-to Code", '@*' + Query + '*');
+        TransferHeader.FilterGroup(0);
+
+        if TransferHeader.FindSet() then
+            repeat
+                Clear(Obj);
+                Obj.Add('type', 'TransferOrder');
+                Obj.Add('id', TransferHeader."No.");
+                Obj.Add('title', 'TO ' + TransferHeader."No.");
+                Obj.Add('subtitle', TransferHeader."Transfer-from Code" + ' -> ' + TransferHeader."Transfer-to Code");
+                AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(TransferHeader."No.", '', Query));
+            until TransferHeader.Next() = 0;
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure TryGetCalculator(Query: Text; var Results: JsonArray)
+    var
+        TypeHelper: Codeunit "Type Helper";
+        Obj: JsonObject;
+        Expression: Text;
+        ResultDecimal: Decimal;
+        ResultVariant: Variant;
+    begin
+        // Basic heuristic: check for math symbols or numbers
+        if not Query.Contains('+') and not Query.Contains('-') and not Query.Contains('*') and
+           not Query.Contains('/') and not Query.Contains('%') and not Query.Contains('(') then
+            exit;
+
+        // Strip spaces for Evaluation
+        Expression := Query.Replace(' ', '');
+        if TypeHelper.Evaluate(ResultVariant, Expression, '', 'en-US') then begin
+            if ResultVariant.IsDecimal() then
+                ResultDecimal := ResultVariant
+            else if ResultVariant.IsInteger() then
+                ResultDecimal := ResultVariant;
+
+            Clear(Obj);
+            Obj.Add('type', 'Calculator');
+            Obj.Add('id', 'calc');
+            Obj.Add('title', Format(ResultDecimal, 0, 1));
+            Obj.Add('subtitle', Query);
+            Obj.Add('score', 200); // Always at top
+            Results.Add(Obj);
+        end;
     end;
 
     local procedure AddTopResult(var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer; MaxResults: Integer; ResultObj: JsonObject; Score: Integer)

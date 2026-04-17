@@ -163,6 +163,21 @@ codeunit 61555 "PowerSearch Engine Tests"
             Error('Expected "Aged Accounts Payable" for query "aged ap". Got: %1', Result);
     end;
 
+    [Test]
+    procedure CalculatorQueryReturnsResult()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        ResetSetupToDefaults();
+        Result := Engine.Search('2+2', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Calculator query must return valid JSON array. Got: %1', Result);
+        if not HasCalculatorTitle(ResultArray, '4') then
+            Error('Expected calculator result "4" for query "2+2". Got: %1', Result);
+    end;
+
     // ── Recent searches boundary conditions ───────────────────────────────
 
     [Test]
@@ -226,6 +241,11 @@ codeunit 61555 "PowerSearch Engine Tests"
         Setup."Search Resources" := true;
         Setup."Search Navigation" := true;
         Setup."Search Reports" := true;
+        Setup."Search Posted Sales Cr. Memos" := true;
+        Setup."Search Posted Sales Shipments" := true;
+        Setup."Search Posted Purch. Receipts" := true;
+        Setup."Search Posted Purch. Cr. Memos" := true;
+        Setup."Search Transfer Orders" := true;
         Setup.Modify();
     end;
 
@@ -251,6 +271,11 @@ codeunit 61555 "PowerSearch Engine Tests"
         Setup."Search Resources" := false;
         Setup."Search Navigation" := true;
         Setup."Search Reports" := false;
+        Setup."Search Posted Sales Cr. Memos" := false;
+        Setup."Search Posted Sales Shipments" := false;
+        Setup."Search Posted Purch. Receipts" := false;
+        Setup."Search Posted Purch. Cr. Memos" := false;
+        Setup."Search Transfer Orders" := false;
         Setup.Modify();
     end;
 
@@ -276,6 +301,11 @@ codeunit 61555 "PowerSearch Engine Tests"
         Setup."Search Resources" := false;
         Setup."Search Navigation" := false;
         Setup."Search Reports" := true;
+        Setup."Search Posted Sales Cr. Memos" := false;
+        Setup."Search Posted Sales Shipments" := false;
+        Setup."Search Posted Purch. Receipts" := false;
+        Setup."Search Posted Purch. Cr. Memos" := false;
+        Setup."Search Transfer Orders" := false;
         Setup.Modify();
     end;
 
@@ -326,6 +356,25 @@ codeunit 61555 "PowerSearch Engine Tests"
             ResultArray.Get(i, ResultToken);
             if ResultToken.AsObject().Get('type', TypeToken) then
                 if TypeToken.AsValue().AsText() = 'Report' then
+                    if ResultToken.AsObject().Get('title', TitleToken) then
+                        if TitleToken.AsValue().AsText() = Title then
+                            exit(true);
+        end;
+
+        exit(false);
+    end;
+
+    local procedure HasCalculatorTitle(ResultArray: JsonArray; Title: Text): Boolean
+    var
+        ResultToken: JsonToken;
+        TypeToken: JsonToken;
+        TitleToken: JsonToken;
+        i: Integer;
+    begin
+        for i := 0 to ResultArray.Count() - 1 do begin
+            ResultArray.Get(i, ResultToken);
+            if ResultToken.AsObject().Get('type', TypeToken) then
+                if TypeToken.AsValue().AsText() = 'Calculator' then
                     if ResultToken.AsObject().Get('title', TitleToken) then
                         if TitleToken.AsValue().AsText() = Title then
                             exit(true);

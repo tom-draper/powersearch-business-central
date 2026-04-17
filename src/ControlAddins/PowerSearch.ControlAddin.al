@@ -43,4 +43,7 @@ controladdin PowerSearch
 
     /// Programmatically close the search overlay.
     procedure HideSearch();
+
+    /// Update the text in the search input box.
+    procedure SetSearchQuery(Query: Text);
 }

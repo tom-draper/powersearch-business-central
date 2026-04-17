@@ -719,20 +719,30 @@
         setStatus(s.results.length + ' result' + (s.results.length !== 1 ? 's' : ''));
 
         var order = [
+            'Calculator',
             'Action',
             'Navigation',
             'Report',
             'Customer', 'Vendor', 'Item', 'Contact',
             'SalesOrder', 'PurchaseOrder', 'SalesInvoice', 'PurchaseInvoice',
+            'PostedSalesCreditMemo', 'PostedSalesShipment',
+            'PostedPurchaseReceipt', 'PostedPurchaseCreditMemo',
+            'TransferOrder',
             'GLAccount', 'BankAccount', 'Job', 'Employee', 'FixedAsset', 'Resource'
         ];
         var typeLabel = {
+            Calculator: 'Calculator',
             Action: 'Actions',
             Navigation: 'Go to Page',
             Report: 'Reports',
             Customer: 'Customers', Vendor: 'Vendors', Item: 'Items', Contact: 'Contacts',
             SalesOrder: 'Sales Orders', PurchaseOrder: 'Purchase Orders',
             SalesInvoice: 'Sales Invoices', PurchaseInvoice: 'Purchase Invoices',
+            PostedSalesCreditMemo: 'Posted Sales Credit Memos',
+            PostedSalesShipment: 'Posted Sales Shipments',
+            PostedPurchaseReceipt: 'Posted Purchase Receipts',
+            PostedPurchaseCreditMemo: 'Posted Purchase Credit Memos',
+            TransferOrder: 'Transfer Orders',
             GLAccount: 'G/L Accounts', BankAccount: 'Bank Accounts', Job: 'Projects / Jobs',
             Employee: 'Employees', FixedAsset: 'Fixed Assets', Resource: 'Resources'
         };
@@ -938,6 +948,12 @@
         Employee:        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
         FixedAsset:      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
         Resource:        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+        Calculator:      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="16" y1="18" x2="16" y2="18.01"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="8" y1="18" x2="8" y2="18.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="8" y1="10" x2="8" y2="10.01"/></svg>',
+        PostedSalesCreditMemo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+        PostedSalesShipment: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polyline points="16 8 20 8 23 11 23 16 16 16"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+        PostedPurchaseReceipt: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polyline points="16 8 20 8 23 11 23 16 16 16"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+        PostedPurchaseCreditMemo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+        TransferOrder:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
     };
 
     function typeIcon(type) { return TYPE_ICONS[type] || TYPE_ICONS.GLAccount; }
@@ -988,6 +1004,14 @@
 
     window.ShowSearch = function () { show(); };
     window.HideSearch = function () { hide(); };
+
+    window.SetSearchQuery = function (query) {
+        if (searchInput) {
+            searchInput.value = query;
+            onInput();
+            searchInput.focus();
+        }
+    };
 
     // ── Init ───────────────────────────────────────────────────────────────
     if (parentDoc.readyState === 'loading') {

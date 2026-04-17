@@ -68,6 +68,26 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Navigation - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3862602205 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Posted Purch. Cr. Memos</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Posted Purch. Cr. Memos - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 833972798 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Posted Purch. Receipts</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Posted Purch. Receipts - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 4240795267 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Posted Sales Cr. Memos</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Posted Sales Cr. Memos - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3648536112 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Posted Sales Shipments</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Posted Sales Shipments - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3862216370 - Field 3721278505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search Purchase Invoices</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -97,6 +117,11 @@
           <source>Search Sales Orders</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Sales Orders - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 1981083516 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Transfer Orders</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Transfer Orders - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 3862216370 - Field 3629642851 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search Vendors</source>
@@ -158,6 +183,26 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Navigation - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3862602205 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted purchase credit memos in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Posted Purch. Cr. Memos - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 833972798 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted purchase receipts in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Posted Purch. Receipts - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 4240795267 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted sales credit memos in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Posted Sales Cr. Memos - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3648536112 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include posted sales shipments in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Posted Sales Shipments - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 3862216370 - Control 3721278505 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include posted purchase invoices in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -187,6 +232,11 @@
           <source>Include open sales orders in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Sales Orders - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1981083516 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include transfer orders in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Transfer Orders - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3862216370 - Control 3629642851 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include vendors in search results.</source>

@@ -100,6 +100,31 @@ table 61581 "PowerSearch Setup"
             Caption = 'Search Reports';
             InitValue = true;
         }
+        field(36; "Search Posted Sales Cr. Memos"; Boolean)
+        {
+            Caption = 'Search Posted Sales Cr. Memos';
+            InitValue = true;
+        }
+        field(37; "Search Posted Sales Shipments"; Boolean)
+        {
+            Caption = 'Search Posted Sales Shipments';
+            InitValue = true;
+        }
+        field(38; "Search Posted Purch. Receipts"; Boolean)
+        {
+            Caption = 'Search Posted Purch. Receipts';
+            InitValue = true;
+        }
+        field(39; "Search Posted Purch. Cr. Memos"; Boolean)
+        {
+            Caption = 'Search Posted Purch. Cr. Memos';
+            InitValue = true;
+        }
+        field(40; "Search Transfer Orders"; Boolean)
+        {
+            Caption = 'Search Transfer Orders';
+            InitValue = true;
+        }
     }
 
     keys
@@ -132,6 +157,11 @@ table 61581 "PowerSearch Setup"
             Setup."Search Fixed Assets" := true;
             Setup."Search Resources" := true;
             Setup."Search Reports" := true;
+            Setup."Search Posted Sales Cr. Memos" := true;
+            Setup."Search Posted Sales Shipments" := true;
+            Setup."Search Posted Purch. Receipts" := true;
+            Setup."Search Posted Purch. Cr. Memos" := true;
+            Setup."Search Transfer Orders" := true;
             Setup.Insert();
         end;
         exit(Setup);

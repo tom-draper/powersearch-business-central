@@ -101,6 +101,31 @@ page 61551 "PowerSearch Setup"
                     ApplicationArea = All;
                     ToolTip = 'Include reports (Aged Accounts Payable, Aged Accounts Receivable, etc.) in search results.';
                 }
+                field("Search Posted Sales Cr. Memos"; Rec."Search Posted Sales Cr. Memos")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include posted sales credit memos in search results.';
+                }
+                field("Search Posted Sales Shipments"; Rec."Search Posted Sales Shipments")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include posted sales shipments in search results.';
+                }
+                field("Search Posted Purch. Receipts"; Rec."Search Posted Purch. Receipts")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include posted purchase receipts in search results.';
+                }
+                field("Search Posted Purch. Cr. Memos"; Rec."Search Posted Purch. Cr. Memos")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include posted purchase credit memos in search results.';
+                }
+                field("Search Transfer Orders"; Rec."Search Transfer Orders")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include transfer orders in search results.';
+                }
                 field("Search Navigation"; Rec."Search Navigation")
                 {
                     ApplicationArea = All;
