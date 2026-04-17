@@ -560,6 +560,60 @@
         }, 1525);
     }
 
+    // ── Client-side calculator ─────────────────────────────────────────────
+    // Evaluates basic arithmetic (+ - * / ( ) %) entirely in the browser.
+    // Returns a formatted result string, or null if the query isn't a
+    // recognisable expression.  We use this to skip the AL invoke entirely
+    // for calc queries — avoiding the BC filter engine treating '*' and '/'
+    // as wildcards and causing the server to hang.
+    //
+    // Percentage forms supported:
+    //   "92% of 10"     → (92/100)*10  = 9.2
+    //   "10% of 250"    → (10/100)*250 = 25
+    //   "10 + 15%"      → 10+(15/100)  = 10.15
+    //   "200 * 50%"     → 200*(50/100) = 100
+    //   "20%"           → (20/100)     = 0.2
+    //   "92 percent of 10"              same as above
+    function tryCalcResult(q) {
+        var expr = q.trim();
+
+        // Normalise percentage expressions before the arithmetic whitelist check.
+        if (/\d\s*%|\bpercent\b/i.test(expr)) {
+            // "percent" → "%"
+            expr = expr.replace(/\bpercent\b/gi, '%');
+            // "X% of Y"  →  "(X/100)*Y"
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s+/gi, '($1/100)*');
+            // "X + Y%"  →  "(X*(1+Y/100))"  — "increase X by Y%"
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\s*%/g, '($1*(1+$2/100))');
+            // "X - Y%"  →  "(X*(1-Y/100))"  — "decrease X by Y%"
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*%/g, '($1*(1-$2/100))');
+            // remaining "N%"  →  "(N/100)"
+            expr = expr.replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+        }
+
+        // Must contain at least one arithmetic operator and at least one digit.
+        if (!/[+\-*/()]/.test(expr)) return null;
+        if (!/\d/.test(expr)) return null;
+
+        // After stripping spaces, allow only digits, operators, dot, parens.
+        var clean = expr.replace(/\s+/g, '');
+        if (!/^[\d+\-*/.()]+$/.test(clean)) return null;
+
+        // Must look like a binary expression (digit adjacent to operator),
+        // not just a bare sign or a lone decimal point.
+        if (!/\d[+\-*/()]|[+\-*/()\d]\d/.test(clean)) return null;
+
+        try {
+            // eslint-disable-next-line no-new-func
+            var result = new Function('return (' + clean + ')')();
+            if (typeof result !== 'number' || !isFinite(result)) return null;
+            // Trim floating-point noise (e.g. 0.1+0.2 → 0.3 not 0.30000000000000004).
+            return parseFloat(result.toPrecision(12)).toString();
+        } catch (e) {
+            return null;
+        }
+    }
+
     function onInput() {
         parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
@@ -589,6 +643,23 @@
             var requestId = s.inflightRequestId + 1;
             s.inflightQuery = q;
             s.inflightRequestId = requestId;
+
+            // Evaluate arithmetic expressions client-side so we never send
+            // queries containing '*' or '/' to the AL filter engine (which
+            // treats them as wildcards and causes the server to hang).
+            var calcResult = tryCalcResult(q);
+            if (calcResult !== null) {
+                s.inflightQuery = null;
+                s.inflightRequestId = 0;
+                renderResults([{
+                    type: 'Calculator',
+                    id: 'calc',
+                    title: calcResult,
+                    subtitle: q,
+                    score: 200
+                }]);
+                return;
+            }
 
             // When the previous state was "No results", defer the loading
             // indicator slightly so quick empty responses do not flash.
