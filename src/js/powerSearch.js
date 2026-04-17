@@ -151,7 +151,8 @@
                 loadingTimer:      null,
                 recentSearches:    [],
                 mouseMoved:        false,
-                slashOverrideUntil: 0
+                slashOverrideUntil: 0,
+                clockInterval:     null
             };
         }
         s = parentWin.__ps._s;
@@ -560,6 +561,58 @@
         }, 1525);
     }
 
+    // ── Date / Time results ────────────────────────────────────────────────
+    var DATE_QUERIES = { 'date': true, 'current date': true, 'today': true, "today's date": true };
+    var TIME_QUERIES = { 'time': true, 'current time': true, 'now': true };
+
+    function tryDateTimeResult(q) {
+        var lower = q.toLowerCase();
+        if (DATE_QUERIES[lower]) return { subtype: 'date' };
+        if (TIME_QUERIES[lower]) return { subtype: 'time' };
+        return null;
+    }
+
+    function formatDate(d) {
+        return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function formatTime(d) {
+        return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function renderDateTimeResult(subtype) {
+        clearClockInterval();
+        var now = new Date();
+        var title    = subtype === 'date' ? formatDate(now) : formatTime(now);
+        var subtitle = subtype === 'date' ? "Today's date" : 'Live clock';
+        var icon     = subtype === 'date' ? iconCalendar() : iconClock();
+
+        var fakeResult = { type: 'DateTime', subtype: subtype, id: subtype, title: title, subtitle: subtitle };
+        s.results = [fakeResult];
+        s.selectedIndex = 0;
+        setStatus('');
+
+        resultsContainer.innerHTML =
+            '<div class="ps-group">' +
+            '<div class="ps-group-header">' + (subtype === 'date' ? 'Date' : 'Time') + '</div>' +
+            '<div class="ps-result ps-selected" data-index="0">' +
+            '<div class="ps-result-icon">' + icon + '</div>' +
+            '<div class="ps-result-body">' +
+            '<div class="ps-result-title" id="ps-datetime-display">' + esc(title) + '</div>' +
+            '<div class="ps-result-sub">' + esc(subtitle) + '</div>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+
+        if (subtype === 'time') {
+            s.clockInterval = parentWin.setInterval(function () {
+                var el = parentDoc.getElementById('ps-datetime-display');
+                if (!el) { clearClockInterval(); return; }
+                el.textContent = formatTime(new Date());
+            }, 1000);
+        }
+    }
+
     // ── Client-side calculator ─────────────────────────────────────────────
     // Evaluates basic arithmetic (+ - * / ( ) %) entirely in the browser.
     // Returns a formatted result string, or null if the query isn't a
@@ -618,6 +671,7 @@
         parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
         parentWin.clearTimeout(s.loadingTimer);
+        clearClockInterval();
 
         var q = searchInput.value.trim();
 
@@ -629,6 +683,13 @@
         if (q.length < 2) {
             setStatus('');
             renderEmpty();
+            return;
+        }
+
+        // Instant client-side date/time — no debounce or AL roundtrip needed.
+        var dtResult = tryDateTimeResult(q);
+        if (dtResult) {
+            renderDateTimeResult(dtResult.subtype);
             return;
         }
 
@@ -751,10 +812,18 @@
         s.isVisible = false;
         parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
+        clearClockInterval();
         s.inflightQuery = null;
         s.inflightRequestId = 0;
         if (overlayEl) overlayEl.classList.remove('ps-visible');
         if (inputEl) inputEl.blur();
+    }
+
+    function clearClockInterval() {
+        if (s && s.clockInterval) {
+            parentWin.clearInterval(s.clockInterval);
+            s.clockInterval = null;
+        }
     }
 
     function renderEmpty() {
@@ -770,6 +839,7 @@
     // ── Loading / Results ──────────────────────────────────────────────────
     function showLoading() {
         setStatus('');
+        if (resultsContainer.querySelector('.ps-loading')) return;
         resultsContainer.innerHTML =
             '<div class="ps-loading"><div class="ps-spinner"></div>Searching\u2026</div>';
     }
@@ -970,6 +1040,7 @@
     }
 
     function navigate(r) {
+        if (r.type === 'DateTime') return; // display-only, no navigation
         var postNavigateUntil = Date.now() + 1500;
         if (parentWin.__ps) {
             parentWin.__ps.postNavigateBlurUntil = postNavigateUntil;
@@ -995,6 +1066,9 @@
     }
     function iconClock() {
         return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    }
+    function iconCalendar() {
+        return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
     }
     function iconChevron() {
         return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
