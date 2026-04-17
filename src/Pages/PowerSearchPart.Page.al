@@ -59,6 +59,7 @@ page 61550 "PS Part"
                     if LastQuery <> '' then
                         RecentSearches.AddRecentSearch(LastQuery);
                     Telemetry.LogNavigate(RecordType);
+                    Commit(); // Finalize write transaction for RecentSearches/Telemetry before Modal calls
                     NavigateTo(RecordType, RecordId);
                 end;
             }
@@ -84,8 +85,12 @@ page 61550 "PS Part"
         TransferHeader: Record "Transfer Header";
         ProductionOrder: Record "Production Order";
         NavPageId: Integer;
+        ReportId: Integer;
     begin
         case RecordType of
+            'Report':
+                if Evaluate(ReportId, RecordId) then
+                    Report.RunModal(ReportId);
             'Action':
                 case RecordId of
                     'NewSalesOrder':

@@ -95,6 +95,11 @@ table 61581 "PowerSearch Setup"
             Caption = 'Search Resources';
             InitValue = true;
         }
+        field(35; "Search Reports"; Boolean)
+        {
+            Caption = 'Search Reports';
+            InitValue = true;
+        }
     }
 
     keys
@@ -126,6 +131,7 @@ table 61581 "PowerSearch Setup"
             Setup."Search Employees" := true;
             Setup."Search Fixed Assets" := true;
             Setup."Search Resources" := true;
+            Setup."Search Reports" := true;
             Setup.Insert();
         end;
         exit(Setup);

@@ -133,6 +133,36 @@ codeunit 61555 "PowerSearch Engine Tests"
             Error('Expected "Sales & Receivables Setup" for query "setup sales and rec". Got: %1', Result);
     end;
 
+    [Test]
+    procedure ReportQueryReturnsReportResults()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetReportsOnlySetup(5);
+        Result := Engine.Search('aged accounts', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Report query must return valid JSON array. Got: %1', Result);
+        if CountResultsByType(ResultArray, 'Report') = 0 then
+            Error('Expected at least one report result for query "aged accounts". Got: %1', Result);
+    end;
+
+    [Test]
+    procedure ReportMatchesAgedAccountsPayable()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetReportsOnlySetup(5);
+        Result := Engine.Search('aged ap', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Report query must return valid JSON array. Got: %1', Result);
+        if not HasReportTitle(ResultArray, 'Aged Accounts Payable') then
+            Error('Expected "Aged Accounts Payable" for query "aged ap". Got: %1', Result);
+    end;
+
     // ── Recent searches boundary conditions ───────────────────────────────
 
     [Test]
@@ -191,7 +221,11 @@ codeunit 61555 "PowerSearch Engine Tests"
         Setup."Search Purchase Invoices" := true;
         Setup."Search Bank Accounts" := true;
         Setup."Search Jobs" := true;
+        Setup."Search Employees" := true;
+        Setup."Search Fixed Assets" := true;
+        Setup."Search Resources" := true;
         Setup."Search Navigation" := true;
+        Setup."Search Reports" := true;
         Setup.Modify();
     end;
 
@@ -212,7 +246,36 @@ codeunit 61555 "PowerSearch Engine Tests"
         Setup."Search Purchase Invoices" := false;
         Setup."Search Bank Accounts" := false;
         Setup."Search Jobs" := false;
+        Setup."Search Employees" := false;
+        Setup."Search Fixed Assets" := false;
+        Setup."Search Resources" := false;
         Setup."Search Navigation" := true;
+        Setup."Search Reports" := false;
+        Setup.Modify();
+    end;
+
+    local procedure SetReportsOnlySetup(MaxResults: Integer)
+    var
+        Setup: Record "PowerSearch Setup";
+    begin
+        Setup := Setup.GetOrCreate();
+        Setup."Max Results Per Type" := MaxResults;
+        Setup."Search Customers" := false;
+        Setup."Search Vendors" := false;
+        Setup."Search Items" := false;
+        Setup."Search Sales Orders" := false;
+        Setup."Search Purchase Orders" := false;
+        Setup."Search G/L Accounts" := false;
+        Setup."Search Contacts" := false;
+        Setup."Search Sales Invoices" := false;
+        Setup."Search Purchase Invoices" := false;
+        Setup."Search Bank Accounts" := false;
+        Setup."Search Jobs" := false;
+        Setup."Search Employees" := false;
+        Setup."Search Fixed Assets" := false;
+        Setup."Search Resources" := false;
+        Setup."Search Navigation" := false;
+        Setup."Search Reports" := true;
         Setup.Modify();
     end;
 
@@ -244,6 +307,25 @@ codeunit 61555 "PowerSearch Engine Tests"
             ResultArray.Get(i, ResultToken);
             if ResultToken.AsObject().Get('type', TypeToken) then
                 if TypeToken.AsValue().AsText() = 'Navigation' then
+                    if ResultToken.AsObject().Get('title', TitleToken) then
+                        if TitleToken.AsValue().AsText() = Title then
+                            exit(true);
+        end;
+
+        exit(false);
+    end;
+
+    local procedure HasReportTitle(ResultArray: JsonArray; Title: Text): Boolean
+    var
+        ResultToken: JsonToken;
+        TypeToken: JsonToken;
+        TitleToken: JsonToken;
+        i: Integer;
+    begin
+        for i := 0 to ResultArray.Count() - 1 do begin
+            ResultArray.Get(i, ResultToken);
+            if ResultToken.AsObject().Get('type', TypeToken) then
+                if TypeToken.AsValue().AsText() = 'Report' then
                     if ResultToken.AsObject().Get('title', TitleToken) then
                         if TitleToken.AsValue().AsText() = Title then
                             exit(true);

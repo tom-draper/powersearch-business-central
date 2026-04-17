@@ -113,6 +113,7 @@ codeunit 61552 "PowerSearch Engine"
             MaxPerType := 25;
 
         if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
+        if Setup."Search Reports" then SearchReports(Query, MaxPerType, ResultArray);
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -124,6 +125,9 @@ codeunit 61552 "PowerSearch Engine"
         if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
         if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
         if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
+        if Setup."Search Employees" then SearchEmployees(Query, MaxPerType, ResultArray);
+        if Setup."Search Fixed Assets" then SearchFixedAssets(Query, MaxPerType, ResultArray);
+        if Setup."Search Resources" then SearchResources(Query, MaxPerType, ResultArray);
 
         ResultArray.WriteTo(ResultText);
 
@@ -152,6 +156,10 @@ codeunit 61552 "PowerSearch Engine"
         Setup."Search Purchase Invoices" := true;
         Setup."Search Bank Accounts" := true;
         Setup."Search Jobs" := true;
+        Setup."Search Employees" := true;
+        Setup."Search Fixed Assets" := true;
+        Setup."Search Resources" := true;
+        Setup."Search Reports" := true;
         Setup."Search Navigation" := true;
     end;
 
@@ -792,6 +800,84 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Document Sending Profiles",   'Document Sending',         'Admin',       'document sending pdf email print send customer documents output',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure SearchReports(Query: Text; MaxResults: Integer; var Results: JsonArray)
+    var
+        TopResultJsons: array[25] of Text;
+        TopScores: array[25] of Integer;
+        TopCount: Integer;
+    begin
+        // ── Finance Reports ──────────────────────────────────────────────────
+        AddReportResult(6,   'Trial Balance',                'Finance', 'gl trial balance report financial statement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(4,   'Detail Trial Balance',         'Finance', 'gl detail trial balance report financial statement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(120, 'Aged Accounts Receivable',     'Finance', 'ar aging aged accounts receivable customer aging customer balance', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(322, 'Aged Accounts Payable',        'Finance', 'ap aging aged accounts payable vendor aging vendor balance', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(1001, 'Inventory Valuation',         'Finance', 'stock valuation inventory value', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Sales Reports ────────────────────────────────────────────────────
+        AddReportResult(116, 'Sales Statistics',             'Sales',   'sales report customer sales analytics', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(119, 'Customer - Order Summary',     'Sales',   'open orders customer order summary', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(107, 'Customer - Top 10 List',       'Sales',   'top customers best customers', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Purchase Reports ─────────────────────────────────────────────────
+        AddReportResult(307, 'Vendor - Top 10 List',         'Purchasing', 'top vendors best suppliers', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(311, 'Vendor - Purchase List',       'Purchasing', 'vendor purchases report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Inventory Reports ────────────────────────────────────────────────
+        AddReportResult(701, 'Inventory - List',             'Inventory', 'item list stock list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(707, 'Inventory - Transaction List', 'Inventory', 'item ledger entries report stock movements', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        FlushTopResults(TopResultJsons, TopCount, Results);
+    end;
+
+    local procedure AddReportResult(ReportId: Integer; Title: Text; Category: Text; Aliases: Text; Query: Text; MaxResults: Integer; var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer)
+    var
+        Obj: JsonObject;
+        SearchTarget: Text;
+        TitleTarget: Text;
+        QueryTarget: Text;
+        QueryTokenCount: Integer;
+        TitleMatchCount: Integer;
+        TargetMatchCount: Integer;
+        Score: Integer;
+    begin
+        QueryTarget := NormalizeSearchText(Query);
+        TitleTarget := NormalizeSearchText(Title);
+
+        if QueryTarget = '' then
+            exit;
+
+        SearchTarget := TitleTarget + ' ' + NormalizeSearchText(Category) + ' ' + NormalizeSearchText(Aliases);
+        QueryTokenCount := CountTokens(QueryTarget);
+        TitleMatchCount := CountMatchingTokens(QueryTarget, TitleTarget);
+        TargetMatchCount := CountMatchingTokens(QueryTarget, SearchTarget);
+
+        if (StrPos(SearchTarget, QueryTarget) = 0) and (TargetMatchCount < QueryTokenCount) then
+            exit;
+
+        if TitleTarget = QueryTarget then
+            Score := 100
+        else if StrPos(TitleTarget, QueryTarget) = 1 then
+            Score := 90
+        else if (TitleMatchCount = QueryTokenCount) and TokensMatchInOrder(QueryTarget, TitleTarget) then
+            Score := 82
+        else if TitleMatchCount = QueryTokenCount then
+            Score := 74
+        else if StrPos(SearchTarget, QueryTarget) > 0 then
+            Score := 66
+        else if TokensMatchInOrder(QueryTarget, SearchTarget) then
+            Score := 58
+        else
+            Score := 50;
+
+        Clear(Obj);
+        Obj.Add('type', 'Report');
+        Obj.Add('id', Format(ReportId));
+        Obj.Add('title', Title);
+        Obj.Add('subtitle', Category + ' Report');
+
+        AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
     end;
 
     local procedure AddTopResult(var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer; MaxResults: Integer; ResultObj: JsonObject; Score: Integer)

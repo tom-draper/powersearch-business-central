@@ -96,6 +96,11 @@ page 61551 "PowerSearch Setup"
                     ApplicationArea = All;
                     ToolTip = 'Include resources in search results.';
                 }
+                field("Search Reports"; Rec."Search Reports")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include reports (Aged Accounts Payable, Aged Accounts Receivable, etc.) in search results.';
+                }
                 field("Search Navigation"; Rec."Search Navigation")
                 {
                     ApplicationArea = All;

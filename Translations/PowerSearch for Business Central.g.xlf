@@ -78,6 +78,11 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Purchase Orders - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3862216370 - Field 3736039365 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Search Reports</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table PowerSearch Setup - Field Search Reports - Property Caption</note>
+        </trans-unit>
         <trans-unit id="Table 3862216370 - Field 2627533001 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
           <source>Search Resources</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -162,6 +167,11 @@
           <source>Include open purchase orders in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Purchase Orders - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 3736039365 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include reports (Aged Accounts Payable, Aged Accounts Receivable, etc.) in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Reports - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3862216370 - Control 2627533001 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include resources in search results.</source>
