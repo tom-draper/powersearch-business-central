@@ -811,6 +811,8 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::Workflows,                     'Workflows',                'Admin',       'workflow automation approval workflow business process rules',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Email Accounts",              'Email Accounts',           'Admin',       'email smtp email setup send email configuration outbox',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Document Sending Profiles",   'Document Sending',         'Admin',       'document sending pdf email print send customer documents output',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Job Queue Entries",            'Job Queue Entries',        'Admin',       'job queue scheduled tasks background jobs automation recurring codeunit report',      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Job Queue Log Entries",        'Job Queue Log Entries',    'Admin',       'job queue log history scheduled task history background job results errors',          Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
