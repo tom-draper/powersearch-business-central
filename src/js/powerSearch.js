@@ -330,26 +330,30 @@
         statusEl         = parentDoc.getElementById('ps-status');
     }
 
-    // ── Global key handler — registered once, never removed ───────────────
-    // Tying onGlobalKey to addin iframe lifetimes caused two bugs:
-    //   1. The handler was removed when a sub-page addin took ownership and
-    //      then the chain failed to restore it on navigation back.
-    //   2. show()/hide() used stale module-level DOM refs from whichever
-    //      closure happened to own the handler.
+    // ── Global key handler ────────────────────────────────────────────────
+    // Each addin load replaces the previous handler with a fresh closure from
+    // the current iframe context.  No unload handler — the handler stays on
+    // parentWin until the next addin replaces it.
     //
-    // Fix: one permanent capture-phase listener on parentWin (guarded by
-    // __ps.globalKeyInstalled so multiple addin loads don't stack it).  It
-    // dispatches through parentWin.__ps.doShow / doHide, which every addin
-    // updates in bindEvents() so the call always reaches a live closure.
+    // Why not a single permanent handler?  When an iframe is destroyed, V8
+    // invalidates that context.  Any function closure from it becomes a dead
+    // reference even if parentWin still holds it — it will silently fail to
+    // execute.  Installing a fresh handler on every addin init guarantees the
+    // active handler is always from a live context.
+    //
+    // The handler dispatches through parentWin.__ps.doShow / doHide, which
+    // every addin updates in bindEvents(), so the call always reaches the
+    // current addin's live show/hide regardless of which handler is active.
     function installGlobalKeyHandler() {
-        if (parentWin.__ps.globalKeyInstalled) {
-            psLog('installGlobalKeyHandler — already installed, skipping');
-            return;
+        var prev = parentWin.__ps.globalKeyFn || null;
+        if (prev) {
+            parentWin.removeEventListener('keydown', prev, true);
+            psLog('installGlobalKeyHandler — replaced stale handler');
+        } else {
+            psLog('installGlobalKeyHandler — installing for first time');
         }
 
-        psLog('installGlobalKeyHandler — installing permanent handler');
-
-        parentWin.addEventListener('keydown', function (e) {
+        var keyFn = function (e) {
             if (e.key !== '/' && e.key !== 'Escape') return; // fast-path non-relevant keys
             var ps = parentWin.__ps;
             if (!ps || !ps._s) {
@@ -396,9 +400,12 @@
                 return;
             }
             psLog('keydown / — no condition matched (isVisible:', shared.isVisible, ', isEditable:', isEditable(e.target), ')');
-        }, true);
+        };
 
-        parentWin.__ps.globalKeyInstalled = true;
+        parentWin.__ps.globalKeyFn = keyFn;
+        parentWin.addEventListener('keydown', keyFn, true);
+        // No unload handler — the next addin's installGlobalKeyHandler call
+        // will remove this handler and install a fresh one.
     }
 
     // ── Per-addin events (input / backdrop / mouse) ────────────────────────
