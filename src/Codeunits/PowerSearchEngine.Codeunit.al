@@ -708,7 +708,7 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"VAT Business Posting Groups",           'VAT Business Posting Groups',        'Finance', 'vat setup tax configuration business posting groups value added tax gst sales tax',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Product Posting Groups",           'VAT Product Posting Groups',        'Finance', 'vat setup tax configuration product posting groups value added tax gst sales tax',                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Entries",                 'VAT Entries',              'Finance', 'vat ledger tax entries value added tax transactions gst',                                                                Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"VAT Statement",               'VAT Statement',            'Finance', 'vat return statement tax return vat calculation box 1 box 4',                                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"VAT Statement",               'VAT Statement Template List',            'Finance', 'vat return statement tax return vat calculation box 1 box 4',                                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Return Period List",      'VAT Returns',              'Finance', 'vat returns submissions filing tax periods hmrc',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Report List",             'VAT Reports',              'Finance', 'vat reports ec sales list intrastat tax reports filing history',                                                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"EC Sales List Reports",        'EC Sales List',            'Finance', 'ec sales list european community sales intrastat eu vat reporting',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -809,24 +809,36 @@ codeunit 61552 "PowerSearch Engine"
         TopCount: Integer;
     begin
         // ── Finance Reports ──────────────────────────────────────────────────
-        AddReportResult(6,   'Trial Balance',                'Finance', 'gl trial balance report financial statement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(4,   'Detail Trial Balance',         'Finance', 'gl detail trial balance report financial statement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(120, 'Aged Accounts Receivable',     'Finance', 'ar aging aged accounts receivable customer aging customer balance', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(322, 'Aged Accounts Payable',        'Finance', 'ap aging aged accounts payable vendor aging vendor balance', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(1001, 'Inventory Valuation',         'Finance', 'stock valuation inventory value', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(6,   'Trial Balance',                'Finance', 'gl trial balance report financial statement summary check coa', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(4,   'Detail Trial Balance',         'Finance', 'gl detail trial balance report financial statement entries transactions', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(120, 'Aged Accounts Receivable',     'Finance', 'ar aging aged accounts receivable customer aging customer balance debtors report aged debtors outstanding money oustanding receivables', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(322, 'Aged Accounts Payable',        'Finance', 'ap aging aged accounts payable vendor aging vendor balance creditors report aged creditors money we owe payables liability', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(121, 'Customer - Summary Aging',     'Finance', 'ar summary aging aged debtors overview', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(321, 'Vendor - Summary Aging',        'Finance', 'ap summary aging aged creditors overview', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(104, 'Customer - Detail Trial Bal.', 'Finance', 'customer entries detail trial balance ar transactions debtors list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(304, 'Vendor - Detail Trial Bal.',   'Finance', 'vendor entries detail trial balance ap transactions creditors list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(1001, 'Inventory Valuation',         'Finance', 'stock valuation inventory value asset value stock report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(12,  'VAT Statement',                'Finance', 'tax statement vat return gst report tax calculation', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(3,   'G/L Register',                 'Finance', 'audit trail gl entries transactions log register', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Sales Reports ────────────────────────────────────────────────────
-        AddReportResult(116, 'Sales Statistics',             'Sales',   'sales report customer sales analytics', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(119, 'Customer - Order Summary',     'Sales',   'open orders customer order summary', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(107, 'Customer - Top 10 List',       'Sales',   'top customers best customers', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(116, 'Sales Statistics',             'Sales',   'sales report customer sales analytics turnover profit margins', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(119, 'Customer - Order Summary',     'Sales',   'open orders customer order summary outstanding sales backorders', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(108, 'Customer - Order Detail',      'Sales',   'detailed sales orders outstanding items backorder report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(113, 'Customer/Item Sales',          'Sales',   'sales analysis profitability by item product sales', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(111, 'Customer - Top 10 List',       'Sales',   'top customers best customers highest sales biggest clients', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(114, 'Salesperson - Sales Statistics','Sales',   'commission sales rep performance margins salesperson report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Purchase Reports ─────────────────────────────────────────────────
-        AddReportResult(307, 'Vendor - Top 10 List',         'Purchasing', 'top vendors best suppliers', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(311, 'Vendor - Purchase List',       'Purchasing', 'vendor purchases report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(307, 'Vendor - Top 10 List',         'Purchasing', 'top vendors best suppliers biggest vendors spend analysis', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(311, 'Vendor - Purchase List',       'Purchasing', 'vendor purchases report spend report supplier items', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Inventory Reports ────────────────────────────────────────────────
-        AddReportResult(701, 'Inventory - List',             'Inventory', 'item list stock list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddReportResult(707, 'Inventory - Transaction List', 'Inventory', 'item ledger entries report stock movements', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(701, 'Inventory - List',             'Inventory', 'item list stock list items report warehouse list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(707, 'Inventory - Transaction List', 'Inventory', 'item ledger entries report stock movements history ins and outs', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(704, 'Inventory - Transaction Detail', 'Inventory', 'detailed stock movements ledger entries history', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(705, 'Inventory - Availability',     'Inventory', 'stock levels projected availability expected stock', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddReportResult(5807, 'Item Age Composition - Qty.',  'Inventory', 'slow moving stock dead stock aging inventory stock age', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
