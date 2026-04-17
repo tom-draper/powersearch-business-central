@@ -331,10 +331,16 @@
     // dispatches through parentWin.__ps.doShow / doHide, which every addin
     // updates in bindEvents() so the call always reaches a live closure.
     function installGlobalKeyHandler() {
-        if (parentWin.__ps.globalKeyReady) return;
-        parentWin.__ps.globalKeyReady = true;
+        // Always remove the previous listener and re-register a fresh one from
+        // this addin's live iframe scope.  The globalKeyReady guard was removed
+        // because it prevented re-registration after the original defining iframe
+        // unloaded — browsers can silently drop listeners whose closure scope is
+        // from a dead iframe, so each addin load must install its own copy.
+        if (parentWin.__ps.globalKeyFn) {
+            parentWin.removeEventListener('keydown', parentWin.__ps.globalKeyFn, true);
+        }
 
-        parentWin.addEventListener('keydown', function (e) {
+        var keyFn = function (e) {
             var ps = parentWin.__ps;
             if (!ps || !ps._s) return;
             var shared = ps._s;
@@ -364,7 +370,10 @@
                 e.preventDefault();
                 if (ps.doShow) ps.doShow();
             }
-        }, true);
+        };
+
+        parentWin.__ps.globalKeyFn = keyFn;
+        parentWin.addEventListener('keydown', keyFn, true);
     }
 
     // ── Per-addin events (input / backdrop / mouse) ────────────────────────
@@ -420,8 +429,15 @@
             }
             // Restore pointers to the previous live addin so the permanent key
             // handler and the AL invoke bridge keep working after this iframe dies.
-            if (parentWin.__ps.doShow === show) parentWin.__ps.doShow = prevDoShow;
-            if (parentWin.__ps.doHide === hide) parentWin.__ps.doHide = prevDoHide;
+            // If there was no previous addin (prevDoShow is null — we were the
+            // first to load, e.g. fresh start on a card page), keep doShow/doHide
+            // pointing at this closure rather than clearing them to null.
+            // show() and hide() use live parentDoc.getElementById() lookups, so
+            // they remain safe to call from a dead iframe closure.  The next addin
+            // to load (e.g. the role-center addin on the home page) will overwrite
+            // them with its own pointers via bindEvents().
+            if (parentWin.__ps.doShow === show) parentWin.__ps.doShow = prevDoShow || show;
+            if (parentWin.__ps.doHide === hide) parentWin.__ps.doHide = prevDoHide || hide;
             if (prevInvoke) parentWin.__ps.invoke = prevInvoke;
         });
     }
