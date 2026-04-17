@@ -25,6 +25,14 @@
         parentWin = window;
     }
 
+    // ── Debug logging ─────────────────────────────────────────────────────
+    var _addinId = Math.random().toString(36).slice(2, 6); // unique per iframe load
+    function psLog() {
+        var args = Array.prototype.slice.call(arguments);
+        args.unshift('[PS:' + _addinId + ']');
+        console.log.apply(console, args);
+    }
+
     // ── Shared mutable state ───────────────────────────────────────────────
     // BC loads a fresh addin iframe on every page navigation.  Without shared
     // state the old addin's event handlers (keydown, input) set inflightQuery
@@ -96,6 +104,7 @@
 
     // ── Bootstrap ──────────────────────────────────────────────────────────
     function init() {
+        psLog('init — page URL:', parentWin.location.href);
         collapseHostFrame();
 
         if (!parentWin.__ps) parentWin.__ps = {};
@@ -132,6 +141,7 @@
         // Always grab DOM refs so this instance can render results even when
         // the overlay was created by an earlier addin on a previous page load.
         if (parentDoc.getElementById('ps-overlay')) {
+            psLog('init — overlay already exists, adopting');
             overlay          = parentDoc.getElementById('ps-overlay');
             searchInput      = parentDoc.getElementById('ps-input');
             resultsContainer = parentDoc.getElementById('ps-results');
@@ -141,6 +151,7 @@
             return;
         }
 
+        psLog('init — injecting overlay');
         injectStyles();
         injectHTML();
         bindEvents();
@@ -331,29 +342,42 @@
     // dispatches through parentWin.__ps.doShow / doHide, which every addin
     // updates in bindEvents() so the call always reaches a live closure.
     function installGlobalKeyHandler() {
-        // Always remove the previous listener and re-register a fresh one from
-        // this addin's live iframe scope.  The globalKeyReady guard was removed
-        // because it prevented re-registration after the original defining iframe
-        // unloaded — browsers can silently drop listeners whose closure scope is
-        // from a dead iframe, so each addin load must install its own copy.
-        if (parentWin.__ps.globalKeyFn) {
-            parentWin.removeEventListener('keydown', parentWin.__ps.globalKeyFn, true);
+        var prevKeyFn = parentWin.__ps.globalKeyFn || null;
+        if (prevKeyFn) {
+            parentWin.removeEventListener('keydown', prevKeyFn, true);
+            psLog('installGlobalKeyHandler — replaced previous handler');
+        } else {
+            psLog('installGlobalKeyHandler — installing for first time');
         }
 
         var keyFn = function (e) {
+            if (e.key !== '/' && e.key !== 'Escape') return; // fast-path non-relevant keys
             var ps = parentWin.__ps;
-            if (!ps || !ps._s) return;
+            if (!ps || !ps._s) {
+                psLog('keydown', e.key, '— __ps or _s missing, ignoring');
+                return;
+            }
             var shared = ps._s;
+
+            psLog('keydown', e.key,
+                '| ctrlKey:', e.ctrlKey,
+                '| isVisible:', shared.isVisible,
+                '| target:', e.target && e.target.tagName,
+                '| isEditable:', isEditable(e.target),
+                '| doShow:', ps.doShow ? 'set' : 'NULL',
+                '| globalKeyFn-match:', ps.globalKeyFn === keyFn);
 
             if (e.key === 'Escape' && shared.isVisible) {
                 e.stopPropagation();
                 e.preventDefault();
+                psLog('keydown Escape — calling doHide');
                 if (ps.doHide) ps.doHide();
                 return;
             }
             if (e.key === '/' && e.ctrlKey && !shared.isVisible) {
                 e.stopPropagation();
                 e.preventDefault();
+                psLog('keydown Ctrl+/ — calling doShow');
                 if (ps.doShow) ps.doShow();
                 return;
             }
@@ -361,6 +385,7 @@
                 isEditable(e.target) && Date.now() < (shared.slashOverrideUntil || 0)) {
                 e.stopPropagation();
                 e.preventDefault();
+                psLog('keydown / (editable override) — blurring target, calling doShow');
                 if (e.target && typeof e.target.blur === 'function') e.target.blur();
                 if (ps.doShow) ps.doShow();
                 return;
@@ -368,12 +393,26 @@
             if (e.key === '/' && !e.ctrlKey && !shared.isVisible && !isEditable(e.target)) {
                 e.stopPropagation();
                 e.preventDefault();
+                psLog('keydown / — calling doShow');
                 if (ps.doShow) ps.doShow();
+                return;
             }
+            psLog('keydown / — no condition matched (isVisible:', shared.isVisible, ', isEditable:', isEditable(e.target), ')');
         };
 
         parentWin.__ps.globalKeyFn = keyFn;
         parentWin.addEventListener('keydown', keyFn, true);
+
+        window.addEventListener('unload', function () {
+            psLog('unload (key handler) — restoring prevKeyFn:', prevKeyFn ? 'yes' : 'null');
+            if (!parentWin.__ps || parentWin.__ps.globalKeyFn !== keyFn) {
+                psLog('unload (key handler) — skipped, not current owner');
+                return;
+            }
+            parentWin.removeEventListener('keydown', keyFn, true);
+            parentWin.__ps.globalKeyFn = prevKeyFn;
+            if (prevKeyFn) parentWin.addEventListener('keydown', prevKeyFn, true);
+        });
     }
 
     // ── Per-addin events (input / backdrop / mouse) ────────────────────────
@@ -414,12 +453,16 @@
         var prevDoShow = parentWin.__ps.doShow || null;
         var prevDoHide = parentWin.__ps.doHide || null;
         var prevInvoke = parentWin.__ps.prevInvoke || null; // set by registerInvokeBridge()
+        psLog('bindEvents — prevDoShow:', prevDoShow ? 'set' : 'null',
+              '| prevInvoke:', prevInvoke ? 'set' : 'null');
         parentWin.__ps.doShow = show;
         parentWin.__ps.doHide = hide;
+        psLog('bindEvents — doShow/doHide now point to this addin');
 
         window.addEventListener('unload', function () {
+            psLog('unload (bindEvents) — restoring doShow:', (prevDoShow || show) ? 'prevDoShow||show' : 'null',
+                  '| restoring invoke:', prevInvoke ? 'yes' : 'no-op');
             if (!parentWin.__ps) return;
-            // Remove per-addin listeners only if we still own them.
             if (parentWin.__ps.boundHandlers === handlers) {
                 if (handlers.doc && handlers.onMouseMove) handlers.doc.removeEventListener('mousemove', handlers.onMouseMove);
                 if (handlers.input && handlers.onInput) handlers.input.removeEventListener('input', handlers.onInput);
@@ -427,15 +470,6 @@
                 if (handlers.backdrop && handlers.onHide) handlers.backdrop.removeEventListener('click', handlers.onHide);
                 parentWin.__ps.boundHandlers = null;
             }
-            // Restore pointers to the previous live addin so the permanent key
-            // handler and the AL invoke bridge keep working after this iframe dies.
-            // If there was no previous addin (prevDoShow is null — we were the
-            // first to load, e.g. fresh start on a card page), keep doShow/doHide
-            // pointing at this closure rather than clearing them to null.
-            // show() and hide() use live parentDoc.getElementById() lookups, so
-            // they remain safe to call from a dead iframe closure.  The next addin
-            // to load (e.g. the role-center addin on the home page) will overwrite
-            // them with its own pointers via bindEvents().
             if (parentWin.__ps.doShow === show) parentWin.__ps.doShow = prevDoShow || show;
             if (parentWin.__ps.doHide === hide) parentWin.__ps.doHide = prevDoHide || hide;
             if (prevInvoke) parentWin.__ps.invoke = prevInvoke;
@@ -556,9 +590,11 @@
     // in which case Microsoft.Dynamics.NAV would be dead.  The invoke bridge
     // is managed entirely by init() + bindEvents() unload restore.
     function show() {
+        psLog('show() called — addin:', _addinId, '| s.isVisible:', s.isVisible);
         if (s.isVisible) return;
         var overlayEl = parentDoc.getElementById('ps-overlay');
         var inputEl   = parentDoc.getElementById('ps-input');
+        psLog('show() — overlayEl:', overlayEl ? 'found' : 'MISSING', '| inputEl:', inputEl ? 'found' : 'MISSING');
         if (!overlayEl || !inputEl) return;
         // Refresh module-level refs so helpers (renderEmpty, setStatus, etc.)
         // use live DOM nodes regardless of which closure owns doShow.
@@ -594,6 +630,7 @@
     }
 
     function hide() {
+        psLog('hide() called — addin:', _addinId, '| s.isVisible:', s.isVisible);
         if (!s.isVisible) return;
         var overlayEl = parentDoc.getElementById('ps-overlay');
         var inputEl   = parentDoc.getElementById('ps-input');
