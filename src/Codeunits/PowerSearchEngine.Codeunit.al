@@ -1163,7 +1163,10 @@ codeunit 61552 "PowerSearch Engine"
         Obj.Add('type', 'Calculator');
         Obj.Add('id', 'calc');
         Obj.Add('title', Format(Round(ConvertedAmount, 0.01)) + ' ' + ToCode);
-        Obj.Add('subtitle', Format(Amount) + ' ' + FromCode);
+        if Amount = 1 then
+            Obj.Add('subtitle', '1 ' + FromCode + ' = ' + Format(Round(FromRate / ToRate, 0.0001)) + ' ' + ToCode)
+        else
+            Obj.Add('subtitle', Format(Amount) + ' ' + FromCode + ' · 1 ' + FromCode + ' = ' + Format(Round(FromRate / ToRate, 0.0001)) + ' ' + ToCode);
         Obj.Add('score', 200);
         Results.Add(Obj);
         exit(true);
@@ -1173,23 +1176,37 @@ codeunit 61552 "PowerSearch Engine"
     var
         Parts: List of [Text];
     begin
-        // Accepted: "100 GBP to EUR"  |  "100 GBP in EUR"
+        // Accepted: "100 GBP to EUR"  |  "100 GBP in EUR"  |  "GBP to EUR"  |  "GBP in EUR"
         Parts := Query.Trim().Split(' ');
-        if Parts.Count() <> 4 then
-            exit(false);
 
-        if not Evaluate(Amount, Parts.Get(1)) then
-            exit(false);
-        if Amount <= 0 then
-            exit(false);
-
-        FromCode := Parts.Get(2).ToUpper();
-        ToCode := Parts.Get(4).ToUpper();
+        case Parts.Count() of
+            3:
+                begin
+                    // "GBP to EUR" — amount defaults to 1
+                    Amount := 1;
+                    FromCode := Parts.Get(1).ToUpper();
+                    ToCode := Parts.Get(3).ToUpper();
+                    if (Parts.Get(2).ToUpper() <> 'TO') and (Parts.Get(2).ToUpper() <> 'IN') then
+                        exit(false);
+                end;
+            4:
+                begin
+                    // "100 GBP to EUR"
+                    if not Evaluate(Amount, Parts.Get(1)) then
+                        exit(false);
+                    if Amount <= 0 then
+                        exit(false);
+                    FromCode := Parts.Get(2).ToUpper();
+                    ToCode := Parts.Get(4).ToUpper();
+                    if (Parts.Get(3).ToUpper() <> 'TO') and (Parts.Get(3).ToUpper() <> 'IN') then
+                        exit(false);
+                end;
+            else
+                exit(false);
+        end;
 
         if StrLen(FromCode) <> 3 then exit(false);
         if StrLen(ToCode) <> 3 then exit(false);
-        if (Parts.Get(3).ToUpper() <> 'TO') and (Parts.Get(3).ToUpper() <> 'IN') then
-            exit(false);
 
         exit(true);
     end;
