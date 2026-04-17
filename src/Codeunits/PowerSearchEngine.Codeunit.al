@@ -609,6 +609,16 @@ codeunit 61552 "PowerSearch Engine"
         // ── Actions ──────────────────────────────────────────────────────────
         AddActionResult('NewSalesOrder',    'New Sales Order',    'new so create so new order create order create sales order',          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesQuote', 'New Sales Quote', 'new sq create sq new quote create quote sales quote', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesInvoice', 'New Sales Invoice', 'new si create si new invoice create invoice sales invoice', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewPurchaseInvoice', 'New Purchase Invoice', 'new pi create pi new purchase create purchase invoice create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewCustomer', 'New Customer', 'new customer create customer add customer new client create client', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewVendor', 'New Vendor', 'new vendor create vendor add vendor new supplier create supplier', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewItem', 'New Item', 'new item create item add item new product create product', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewContact', 'New Contact', 'new contact create contact add contact new lead create lead new address create address', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewTransferOrder', 'New Transfer Order', 'new transfer create transfer new transfer order create transfer order inventory transfer', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewProductionOrder', 'New Production Order', 'new production create production new production order create production order', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewProject', 'New Project', 'new project create project add project new job create job new engagement create engagement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Master Data ──────────────────────────────────────────────────────
         AddNavResult(Page::"Customer List",            'Customers',               'Master Data', 'clients client accounts receivable ar debtors buyers',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);

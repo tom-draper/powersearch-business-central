@@ -1,5 +1,6 @@
 namespace PowerSearch.BusinessCentral;
 
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Sales.Customer;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Inventory.Item;
@@ -11,6 +12,8 @@ using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Projects.Project.Job;
+using Microsoft.Inventory.Transfer;
+using Microsoft.Manufacturing.Document;
 
 page 61550 "PS Part"
 {
@@ -78,6 +81,8 @@ page 61550 "PS Part"
         PurchInvHeader: Record "Purch. Inv. Header";
         BankAccount: Record "Bank Account";
         Job: Record Job;
+        TransferHeader: Record "Transfer Header";
+        ProductionOrder: Record "Production Order";
         NavPageId: Integer;
     begin
         case RecordType of
@@ -96,6 +101,70 @@ page 61550 "PS Part"
                             PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
                             PurchaseHeader.Insert(true);
                             Page.Run(Page::"Purchase Order", PurchaseHeader);
+                        end;
+                    'NewSalesQuote':
+                        begin
+                            SalesHeader.Init();
+                            SalesHeader."Document Type" := SalesHeader."Document Type"::Quote;
+                            SalesHeader.Insert(true);
+                            Page.Run(Page::"Sales Quote", SalesHeader);
+                        end;
+                    'NewSalesInvoice':
+                        begin
+                            SalesHeader.Init();
+                            SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+                            SalesHeader.Insert(true);
+                            Page.Run(Page::"Sales Invoice", SalesHeader);
+                        end;
+                    'NewPurchaseInvoice':
+                        begin
+                            PurchaseHeader.Init();
+                            PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+                            PurchaseHeader.Insert(true);
+                            Page.Run(Page::"Purchase Invoice", PurchaseHeader);
+                        end;
+                    'NewCustomer':
+                        begin
+                            Customer.Init();
+                            Customer.Insert(true);
+                            Page.Run(Page::"Customer Card", Customer);
+                        end;
+                    'NewVendor':
+                        begin
+                            Vendor.Init();
+                            Vendor.Insert(true);
+                            Page.Run(Page::"Vendor Card", Vendor);
+                        end;
+                    'NewItem':
+                        begin
+                            Item.Init();
+                            Item.Insert(true);
+                            Page.Run(Page::"Item Card", Item);
+                        end;
+                    'NewContact':
+                        begin
+                            Contact.Init();
+                            Contact.Insert(true);
+                            Page.Run(Page::"Contact Card", Contact);
+                        end;
+                    'NewTransferOrder':
+                        begin
+                            TransferHeader.Init();
+                            TransferHeader.Insert(true);
+                            Page.Run(Page::"Transfer Order", TransferHeader);
+                        end;
+                    'NewProductionOrder':
+                        begin
+                            ProductionOrder.Init();
+                            ProductionOrder.Status := ProductionOrder.Status::Released;
+                            ProductionOrder.Insert(true);
+                            Page.Run(Page::"Released Production Order", ProductionOrder);
+                        end;
+                    'NewJob':
+                        begin
+                            Job.Init();
+                            Job.Insert(true);
+                            Page.Run(Page::"Job Card", Job);
                         end;
                 end;
 
