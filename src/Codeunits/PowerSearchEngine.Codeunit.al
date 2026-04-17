@@ -102,6 +102,7 @@ codeunit 61552 "PowerSearch Engine"
         Telemetry: Codeunit "PowerSearch Telemetry";
         ResultArray: JsonArray;
         ResultText: Text;
+        IsCurrencyConversion: Boolean;
     begin
         if StrLen(Query) < 2 then
             exit('[]');
@@ -119,30 +120,37 @@ codeunit 61552 "PowerSearch Engine"
         if Setup."Search Reports" then SearchReports(Query, MaxPerType, ResultArray);
         TryGetCalculator(Query, ResultArray);
 
-        // Strip BC filter-operator characters before using the query in SetFilter
-        // calls.  Characters like '=', '<', '>' are interpreted as filter operators
-        // and produce "Did not expect '='" errors when embedded in @*...*  patterns.
-        Query := SanitizeQueryForFilter(Query);
+        // Currency conversion is checked before record searches so we can skip
+        // them entirely when matched — "100 GBP to EUR" will never match a
+        // customer name, and sending it to SetFilter would just add latency.
+        IsCurrencyConversion := TryGetCurrencyConversion(Query, ResultArray);
 
-        if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
-        if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
-        if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
-        if Setup."Search Contacts" then SearchContacts(Query, MaxPerType, ResultArray);
-        if Setup."Search Sales Orders" then SearchSalesOrders(Query, MaxPerType, ResultArray);
-        if Setup."Search Purchase Orders" then SearchPurchaseOrders(Query, MaxPerType, ResultArray);
-        if Setup."Search Sales Invoices" then SearchSalesInvoices(Query, MaxPerType, ResultArray);
-        if Setup."Search Purchase Invoices" then SearchPurchaseInvoices(Query, MaxPerType, ResultArray);
-        if Setup."Search Posted Sales Cr. Memos" then SearchPostedSalesCreditMemos(Query, MaxPerType, ResultArray);
-        if Setup."Search Posted Sales Shipments" then SearchPostedSalesShipments(Query, MaxPerType, ResultArray);
-        if Setup."Search Posted Purch. Receipts" then SearchPostedPurchaseReceipts(Query, MaxPerType, ResultArray);
-        if Setup."Search Posted Purch. Cr. Memos" then SearchPostedPurchaseCreditMemos(Query, MaxPerType, ResultArray);
-        if Setup."Search Transfer Orders" then SearchTransferOrders(Query, MaxPerType, ResultArray);
-        if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
-        if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
-        if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
-        if Setup."Search Employees" then SearchEmployees(Query, MaxPerType, ResultArray);
-        if Setup."Search Fixed Assets" then SearchFixedAssets(Query, MaxPerType, ResultArray);
-        if Setup."Search Resources" then SearchResources(Query, MaxPerType, ResultArray);
+        if not IsCurrencyConversion then begin
+            // Strip BC filter-operator characters before using the query in SetFilter
+            // calls.  Characters like '=', '<', '>' are interpreted as filter operators
+            // and produce "Did not expect '='" errors when embedded in @*...*  patterns.
+            Query := SanitizeQueryForFilter(Query);
+
+            if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
+            if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
+            if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
+            if Setup."Search Contacts" then SearchContacts(Query, MaxPerType, ResultArray);
+            if Setup."Search Sales Orders" then SearchSalesOrders(Query, MaxPerType, ResultArray);
+            if Setup."Search Purchase Orders" then SearchPurchaseOrders(Query, MaxPerType, ResultArray);
+            if Setup."Search Sales Invoices" then SearchSalesInvoices(Query, MaxPerType, ResultArray);
+            if Setup."Search Purchase Invoices" then SearchPurchaseInvoices(Query, MaxPerType, ResultArray);
+            if Setup."Search Posted Sales Cr. Memos" then SearchPostedSalesCreditMemos(Query, MaxPerType, ResultArray);
+            if Setup."Search Posted Sales Shipments" then SearchPostedSalesShipments(Query, MaxPerType, ResultArray);
+            if Setup."Search Posted Purch. Receipts" then SearchPostedPurchaseReceipts(Query, MaxPerType, ResultArray);
+            if Setup."Search Posted Purch. Cr. Memos" then SearchPostedPurchaseCreditMemos(Query, MaxPerType, ResultArray);
+            if Setup."Search Transfer Orders" then SearchTransferOrders(Query, MaxPerType, ResultArray);
+            if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
+            if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
+            if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
+            if Setup."Search Employees" then SearchEmployees(Query, MaxPerType, ResultArray);
+            if Setup."Search Fixed Assets" then SearchFixedAssets(Query, MaxPerType, ResultArray);
+            if Setup."Search Resources" then SearchResources(Query, MaxPerType, ResultArray);
+        end;
 
         ResultArray.WriteTo(ResultText);
 
@@ -1114,6 +1122,98 @@ codeunit 61552 "PowerSearch Engine"
         Query := Query.Replace('&', '');
         Query := Query.Replace('|', '');
         exit(Query);
+    end;
+
+    // ── Currency conversion ────────────────────────────────────────────────
+    // Parses "100 GBP to EUR" / "100 GBP in EUR", looks up both currencies'
+    // exchange rates against LCY from the Currency Exchange Rate table, and
+    // returns the converted amount as a Calculator-type result.
+    // Returns true when a conversion result was added so Search() can skip
+    // the record searches entirely.
+
+    local procedure TryGetCurrencyConversion(Query: Text; var Results: JsonArray): Boolean
+    var
+        GLSetup: Record "General Ledger Setup";
+        Obj: JsonObject;
+        Amount: Decimal;
+        FromCode: Text;
+        ToCode: Text;
+        FromRate: Decimal;
+        ToRate: Decimal;
+        ConvertedAmount: Decimal;
+        LCYCode: Text;
+    begin
+        if not ParseCurrencyQuery(Query, Amount, FromCode, ToCode) then
+            exit(false);
+
+        if not GLSetup.Get() then
+            exit(false);
+        LCYCode := GLSetup."LCY Code";
+
+        if not GetLCYRateForCurrency(FromCode, LCYCode, FromRate) then
+            exit(false);
+        if not GetLCYRateForCurrency(ToCode, LCYCode, ToRate) then
+            exit(false);
+        if ToRate = 0 then
+            exit(false);
+
+        ConvertedAmount := Amount * FromRate / ToRate;
+
+        Clear(Obj);
+        Obj.Add('type', 'Calculator');
+        Obj.Add('id', 'calc');
+        Obj.Add('title', Format(Round(ConvertedAmount, 0.01)) + ' ' + ToCode);
+        Obj.Add('subtitle', Format(Amount) + ' ' + FromCode);
+        Obj.Add('score', 200);
+        Results.Add(Obj);
+        exit(true);
+    end;
+
+    local procedure ParseCurrencyQuery(Query: Text; var Amount: Decimal; var FromCode: Text; var ToCode: Text): Boolean
+    var
+        Parts: List of [Text];
+    begin
+        // Accepted: "100 GBP to EUR"  |  "100 GBP in EUR"
+        Parts := Query.Trim().Split(' ');
+        if Parts.Count() <> 4 then
+            exit(false);
+
+        if not Evaluate(Amount, Parts.Get(1)) then
+            exit(false);
+        if Amount <= 0 then
+            exit(false);
+
+        FromCode := Parts.Get(2).ToUpper();
+        ToCode := Parts.Get(4).ToUpper();
+
+        if StrLen(FromCode) <> 3 then exit(false);
+        if StrLen(ToCode) <> 3 then exit(false);
+        if (Parts.Get(3).ToUpper() <> 'TO') and (Parts.Get(3).ToUpper() <> 'IN') then
+            exit(false);
+
+        exit(true);
+    end;
+
+    /// Returns the LCY exchange rate for CurrencyCode (units of LCY per 1 FCY).
+    /// When CurrencyCode equals the company's LCY the rate is 1 by definition.
+    local procedure GetLCYRateForCurrency(CurrencyCode: Text; LCYCode: Text; var Rate: Decimal): Boolean
+    var
+        CurrExchRate: Record "Currency Exchange Rate";
+    begin
+        if CurrencyCode = LCYCode then begin
+            Rate := 1;
+            exit(true);
+        end;
+
+        CurrExchRate.SetRange("Currency Code", CurrencyCode);
+        if not CurrExchRate.FindLast() then
+            exit(false);
+        if CurrExchRate."Exchange Rate Amount" = 0 then
+            exit(false);
+
+        // Rate = LCY per 1 unit of FCY
+        Rate := CurrExchRate."Relational Exch. Rate Amount" / CurrExchRate."Exchange Rate Amount";
+        exit(true);
     end;
 
     local procedure AddTopResult(var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer; MaxResults: Integer; ResultObj: JsonObject; Score: Integer)
