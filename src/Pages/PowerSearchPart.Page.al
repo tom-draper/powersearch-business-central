@@ -81,6 +81,24 @@ page 61550 "PS Part"
         NavPageId: Integer;
     begin
         case RecordType of
+            'Action':
+                case RecordId of
+                    'NewSalesOrder':
+                        begin
+                            SalesHeader.Init();
+                            SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
+                            SalesHeader.Insert(true);
+                            Page.Run(Page::"Sales Order", SalesHeader);
+                        end;
+                    'NewPurchaseOrder':
+                        begin
+                            PurchaseHeader.Init();
+                            PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+                            PurchaseHeader.Insert(true);
+                            Page.Run(Page::"Purchase Order", PurchaseHeader);
+                        end;
+                end;
+
             'Navigation':
                 if Evaluate(NavPageId, RecordId) then
                     Page.Run(NavPageId);

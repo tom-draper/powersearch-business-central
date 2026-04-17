@@ -606,6 +606,10 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
     begin
+        // ── Actions ──────────────────────────────────────────────────────────
+        AddActionResult('NewSalesOrder',    'New Sales Order',    'new so create so new order create order create sales order',          Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
         // ── Master Data ──────────────────────────────────────────────────────
         AddNavResult(Page::"Customer List",            'Customers',               'Master Data', 'clients client accounts receivable ar debtors buyers',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Vendor List",              'Vendors',                 'Master Data', 'suppliers supplier accounts payable ap creditors sellers payables',                            Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -873,6 +877,55 @@ codeunit 61552 "PowerSearch Engine"
         Obj.Add('id', Format(PageId));
         Obj.Add('title', Title);
         Obj.Add('subtitle', Category);
+
+        AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
+    end;
+
+    local procedure AddActionResult(ActionId: Text; Title: Text; Aliases: Text; Query: Text; MaxResults: Integer; var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer)
+    var
+        Obj: JsonObject;
+        SearchTarget: Text;
+        TitleTarget: Text;
+        QueryTarget: Text;
+        QueryTokenCount: Integer;
+        TitleMatchCount: Integer;
+        TargetMatchCount: Integer;
+        Score: Integer;
+    begin
+        QueryTarget := NormalizeSearchText(Query);
+        TitleTarget := NormalizeSearchText(Title);
+
+        if QueryTarget = '' then
+            exit;
+
+        SearchTarget := TitleTarget + ' ' + NormalizeSearchText(Aliases);
+        QueryTokenCount := CountTokens(QueryTarget);
+        TitleMatchCount := CountMatchingTokens(QueryTarget, TitleTarget);
+        TargetMatchCount := CountMatchingTokens(QueryTarget, SearchTarget);
+
+        if (StrPos(SearchTarget, QueryTarget) = 0) and (TargetMatchCount < QueryTokenCount) then
+            exit;
+
+        if TitleTarget = QueryTarget then
+            Score := 100
+        else if StrPos(TitleTarget, QueryTarget) = 1 then
+            Score := 90
+        else if (TitleMatchCount = QueryTokenCount) and TokensMatchInOrder(QueryTarget, TitleTarget) then
+            Score := 82
+        else if TitleMatchCount = QueryTokenCount then
+            Score := 74
+        else if StrPos(SearchTarget, QueryTarget) > 0 then
+            Score := 66
+        else if TokensMatchInOrder(QueryTarget, SearchTarget) then
+            Score := 58
+        else
+            Score := 50;
+
+        Clear(Obj);
+        Obj.Add('type', 'Action');
+        Obj.Add('id', ActionId);
+        Obj.Add('title', Title);
+        Obj.Add('subtitle', 'Create');
 
         AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
     end;
