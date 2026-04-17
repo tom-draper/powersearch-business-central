@@ -2,11 +2,15 @@ namespace PowerSearch.BusinessCentral;
 
 using Microsoft.Assembly.Document;
 using Microsoft.Assembly.History;
+using Microsoft.Assembly.Setup;
+using Microsoft.Bank.Check;
 using Microsoft.Bank.Payment;
 using Microsoft.CRM.Campaign;
 using Microsoft.CRM.Interaction;
 using Microsoft.CRM.Opportunity;
 using Microsoft.CRM.Segment;
+using Microsoft.CRM.Setup;
+using Microsoft.CRM.Task;
 using Microsoft.CRM.Team;
 using Microsoft.CostAccounting.Account;
 using Microsoft.CostAccounting.Journal;
@@ -21,9 +25,12 @@ using Microsoft.FixedAssets.Insurance;
 using Microsoft.FixedAssets.Journal;
 using Microsoft.FixedAssets.Ledger;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Absence;
 using Microsoft.HumanResources.Setup;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.Forecast;
 using Microsoft.Manufacturing.Journal;
 using Microsoft.Manufacturing.MachineCenter;
 using Microsoft.Manufacturing.ProductionBOM;
@@ -45,6 +52,7 @@ using Microsoft.CRM.Contact;
 using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Sales.Pricing;
 using Microsoft.Sales.Setup;
 using Microsoft.HumanResources.Employee;
 using Microsoft.Foundation.NoSeries;
@@ -55,6 +63,8 @@ using Microsoft.Service.Item;
 using Microsoft.Service.Setup;
 using Microsoft.Warehouse.Activity;
 using Microsoft.Warehouse.Document;
+using Microsoft.Warehouse.History;
+using Microsoft.Warehouse.InternalDocument;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
 using System.Automation;
@@ -614,7 +624,10 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Posted Sales Shipments",    'Posted Sales Shipments',       'Sales',       'deliveries delivery notes shipments despatches dispatches goods out',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Sales Invoices",     'Posted Sales Invoices',        'Sales',       'customer invoices ar invoices billed invoiced history',                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Sales Credit Memos", 'Posted Sales Credit Memos',   'Sales',       'posted credits posted credit notes history',                                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"Customer Posting Groups",      'Customer Posting Groups',              'Finance', 'customer posting groups sales setup receivables setup',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Price List",           'Sales Price Lists',            'Sales',       'price lists pricing customer prices sales prices price book pricelists',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Customer Price Groups",      'Customer Price Groups',        'Sales',       'price groups customer pricing tiers discount groups price categories',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Customer Disc. Groups",      'Customer Discount Groups',     'Sales',       'discount groups customer discounts trade discounts rebate groups',                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Customer Posting Groups",    'Customer Posting Groups',      'Finance',     'customer posting groups sales setup receivables setup',                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Purchasing ───────────────────────────────────────────────────────
         AddNavResult(Page::"Purchase Orders",          'Purchase Orders',         'Purchasing',  'supplier orders vendor orders po procurement orders buying',                                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -625,8 +638,9 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Posted Purchase Receipts", 'Posted Purchase Receipts', 'Purchasing', 'goods received grn receiving receipts goods receipt notes delivery',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Purchase Invoices", 'Posted Purchase Invoices', 'Purchasing', 'supplier invoices vendor invoices paid bills ap invoices history expenses',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Purchase Credit Memos",  'Posted Purchase Credit Memos',  'Purchasing', 'posted supplier credits posted vendor credits history',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchase Return Orders",         'Purchase Return Orders',       'Purchasing', 'supplier returns vendor returns purchase returns rma refund claims',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Blanket Purchase Orders",        'Blanket Purchase Orders',       'Purchasing', 'blanket orders frame agreements standing orders long term contract supplier',            Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"Vendor Posting Groups",      'Vendor Posting Groups',              'Finance', 'vendor posting groups purchases setup payables setup',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Vendor Posting Groups",      'Vendor Posting Groups',         'Finance',    'vendor posting groups purchases setup payables setup',                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Inventory ────────────────────────────────────────────────────────
         AddNavResult(Page::"Item Journal",                'Item Journal',             'Inventory', 'stock adjustment journal inventory adjustment recount write off',                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -640,6 +654,8 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"General Journal",             'General Journal',          'Finance', 'journal journals gl journal general ledger journal postings manual entries',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Payment Journal",             'Payment Journal',          'Finance', 'vendor payments supplier payments payment run bacs ach wire transfer pay',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Cash Receipt Journal",        'Cash Receipt Journal',     'Finance', 'customer receipts customer payments cash receipts collections remittances',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Sales Journal",               'Sales Journal',            'Finance', 'sales journal invoicing journal ar journal quick invoice entry',                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Purchase Journal",            'Purchase Journal',         'Finance', 'purchase journal ap journal quick bill entry vendor invoice journal',                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Bank Acc. Reconciliation List", 'Bank Reconciliation',    'Finance', 'bank recon statement reconciliation match bank statement',                                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Fixed Asset List",            'Fixed Assets',             'Finance', 'assets equipment machinery furniture vehicles fa depreciation tangible',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"General Ledger Entries",      'G/L Entries',              'Finance', 'gl entries general ledger entries ledger transactions journal entries postings',               Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -647,6 +663,7 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Vendor Ledger Entries",       'Vendor Ledger Entries',    'Finance', 'payables ap entries accounts payable transactions creditors suppliers',                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Item Ledger Entries",         'Item Ledger Entries',      'Finance', 'stock ledger inventory entries stock movements transactions',                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Bank Account Ledger Entries", 'Bank Acc. Ledger Entries', 'Finance', 'bank transactions bank entries payments receipts',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Check Ledger Entries",        'Check Ledger Entries',     'Finance', 'cheques checks check register printed checks bank checks payment cheques',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Setup / Admin ────────────────────────────────────────────────────
         AddNavResult(Page::"Company Information",         'Company Information',      'Setup',   'company settings administration details address info',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -655,7 +672,10 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"User Setup",                  'User Setup',               'Setup',   'users access permissions posting dates allowed dates',                                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"No. Series",                  'Number Series',            'Setup',   'numbering sequences auto numbers document numbers',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Employee List",               'Employees',                'Setup',   'staff people hr human resources workers personnel',                                             Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Causes of Absence",           'Causes of Absence',        'Setup',   'absence reasons absence types sick leave holiday leave hr absence codes',                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Employee Absences",           'Employee Absences',         'Setup',   'absence records employee leave sick leave holiday absence history hr',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Sales & Receivables Setup",   'Sales & Receivables Setup','Setup',   'sales setup receivables setup order setup invoice setup customer setup ar setup order management sales and receivables', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"General Ledger Setup",         'General Ledger Setup',     'Setup',   'gl setup general ledger configuration finance settings posting setup fiscal year',          Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Human Resources Setup",       'HR Setup',                 'Setup',   'hr setup human resources settings employee configuration personnel',                                                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Payment Registration",        'Payment Registration',     'Finance', 'payment registration customer payments cash posting quick pay receipt',                                                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"G/L Budget Names",            'G/L Budgets',              'Finance', 'budgets gl budget financial budget forecast annual budget',                                                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -668,6 +688,8 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"VAT Entries",                 'VAT Entries',              'Finance', 'vat ledger tax entries value added tax transactions gst',                                                                Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Statement",               'VAT Statement',            'Finance', 'vat return statement tax return vat calculation box 1 box 4',                                                           Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"VAT Return Period List",      'VAT Returns',              'Finance', 'vat returns submissions filing tax periods hmrc',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"VAT Report List",             'VAT Reports',              'Finance', 'vat reports ec sales list intrastat tax reports filing history',                                                          Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"EC Sales List Reports",        'EC Sales List',            'Finance', 'ec sales list european community sales intrastat eu vat reporting',                                                                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── CRM / Marketing ──────────────────────────────────────────────────
         AddNavResult(Page::"Opportunity List",            'Opportunities',            'CRM',         'pipeline deals sales opportunities prospects leads crm sales funnel',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -675,6 +697,8 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Salespersons/Purchasers",     'Salespersons',             'CRM',         'salesperson sales rep purchaser buyer account manager team member',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Segment List",                'Segments',                 'CRM',         'marketing segments contact lists mailing lists target groups crm',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Interaction Log Entries",     'Interaction Log',          'CRM',         'interactions log contact history communication log crm activity',                      Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Task List",                   'Tasks',                    'CRM',         'tasks to-do list activities follow-up calls meetings crm tasks',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Marketing Setup",             'Marketing Setup',          'CRM',         'marketing configuration crm setup contact management settings',                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Service ──────────────────────────────────────────────────────────
         AddNavResult(Page::"Service Orders",              'Service Orders',           'Service',     'service calls repair orders field service maintenance helpdesk tickets support',        Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -683,6 +707,9 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Service Contract List",       'Service Contracts',        'Service',     'service contracts maintenance agreements sla contracts support agreements',             Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Service Invoices",            'Service Invoices',         'Service',     'service billing service invoices repair invoices labour invoices',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Service Invoices",     'Posted Service Invoices',  'Service',     'posted service billing history service invoice history repair history',                Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Service Credit Memos",         'Service Credit Memos',     'Service',     'service credits repair credits labour credits service refunds adjustments',           Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Service Credit Memos",  'Posted Service Credit Memos', 'Service',  'posted service credits history service refund history',                               Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Service Shipments",     'Posted Service Shipments', 'Service',     'posted service delivery history service shipments dispatched service',                Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Service Mgt. Setup",          'Service Setup',            'Service',     'service management setup field service configuration helpdesk setup',                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Warehouse ────────────────────────────────────────────────────────
@@ -691,6 +718,13 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Warehouse Picks",             'Warehouse Picks',          'Warehouse',   'picking picks pick lists order picking wave picking stock picking',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Warehouse Put-aways",         'Warehouse Put-aways',      'Warehouse',   'putaway put away inbound storage goods in directed put away',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Bin List",                    'Bins',                     'Warehouse',   'bins bin locations storage locations shelf rack slot position',                        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Zone List",                   'Warehouse Zones',          'Warehouse',   'zones warehouse zones storage zones area wms zone configuration',                     Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Warehouse Activity List",     'Warehouse Activity List',  'Warehouse',   'warehouse activities tasks movements internal picks putaways wms',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Warehouse Employees",         'Warehouse Employees',      'Warehouse',   'warehouse staff employees wms users location access workers',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Whse. Receipt List",   'Posted Whse. Receipts',    'Warehouse',   'posted warehouse receipts received goods history grn history inbound history',        Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Posted Whse. Shipment List",  'Posted Whse. Shipments',   'Warehouse',   'posted warehouse shipments dispatched goods history outbound history',                Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Inventory Movements",         'Inventory Movements',      'Warehouse',   'inventory movements internal movements stock moves bin to bin transfer',              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Internal Movement List",      'Internal Movements',       'Warehouse',   'internal movements internal picks putaways bin movements wms',                       Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Warehouse Setup",             'Warehouse Setup',          'Warehouse',   'warehouse configuration wms settings advanced warehouse directed',                    Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Manufacturing ────────────────────────────────────────────────────
@@ -706,12 +740,16 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Output Journal",              'Output Journal',           'Manufacturing', 'output journal production output capacity posting finished goods',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Consumption Journal",         'Consumption Journal',      'Manufacturing', 'consumption journal material consumption component posting usage',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Planning Worksheet",          'Planning Worksheet',       'Manufacturing', 'planning worksheet mrp mps material requirements planning supply planning',          Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Capacity Ledger Entries",     'Capacity Ledger Entries',  'Manufacturing', 'capacity ledger machine time labour time work centre entries history',              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Demand Forecast Card",        'Demand Forecast',          'Manufacturing', 'demand forecast sales forecast production forecast planning demand',                  Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Manufacturing Setup",         'Manufacturing Setup',      'Manufacturing', 'manufacturing configuration mrp settings production setup components',               Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Assembly ─────────────────────────────────────────────────────────
         AddNavResult(Page::"Assembly Orders",             'Assembly Orders',          'Assembly',    'assembly orders kitting build to order kit assembly assemble',                         Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Assembly Quotes",             'Assembly Quotes',          'Assembly',    'assembly quotes kitting quotes build to order estimates',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Blanket Assembly Orders",     'Blanket Assembly Orders',  'Assembly',    'blanket assembly standing assembly orders frame kitting agreements',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Posted Assembly Orders",      'Posted Assembly Orders',   'Assembly',    'posted assembly history assembled orders completed kits',                              Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Assembly Setup",              'Assembly Setup',           'Assembly',    'assembly configuration kitting setup assembly management settings',                   Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Fixed Assets ─────────────────────────────────────────────────────
         AddNavResult(Page::"FA Ledger Entries",           'FA Ledger Entries',        'Fixed Assets', 'fixed asset ledger depreciation history asset transactions entries',                 Query, MaxResults, TopResultJsons, TopScores, TopCount);
