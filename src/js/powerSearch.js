@@ -109,6 +109,29 @@
 
         if (!parentWin.__ps) parentWin.__ps = {};
 
+        // Register this addin as active so installGlobalKeyHandler can check
+        // whether the current handler's owner context is still alive.
+        if (!parentWin.__ps.activeAddins) parentWin.__ps.activeAddins = {};
+        parentWin.__ps.activeAddins[_addinId] = true;
+
+        psLog('init — __ps state: globalKeyInstalled=', !!parentWin.__ps.globalKeyInstalled,
+              '| keyHandlerAddin=', parentWin.__ps.keyHandlerAddin || 'none',
+              '| doShow=', parentWin.__ps.doShow ? 'set' : 'null',
+              '| overlay=', !!parentDoc.getElementById('ps-overlay'),
+              '| activeAddins=', Object.keys(parentWin.__ps.activeAddins).join(','));
+
+        // Deregister on unload so other addins can detect the dead context.
+        window.addEventListener('unload', function () {
+            psLog('IFRAME UNLOAD — addin:', _addinId,
+                  '| keyHandlerAddin:', parentWin.__ps && parentWin.__ps.keyHandlerAddin,
+                  '| globalKeyInstalled:', parentWin.__ps && !!parentWin.__ps.globalKeyInstalled);
+            if (parentWin.__ps && parentWin.__ps.activeAddins) {
+                delete parentWin.__ps.activeAddins[_addinId];
+                psLog('IFRAME UNLOAD — deregistered addin:', _addinId,
+                      '| remaining:', Object.keys(parentWin.__ps.activeAddins).join(',') || 'none');
+            }
+        });
+
         // Always re-register this instance as the active AL bridge so
         // InvokeExtensibilityMethod is called from the current page context.
         registerInvokeBridge();
@@ -330,27 +353,46 @@
         statusEl         = parentDoc.getElementById('ps-status');
     }
 
-    // ── Global key handler — registered once, never removed ───────────────
-    // Tying onGlobalKey to addin iframe lifetimes caused two bugs:
-    //   1. The handler was removed when a sub-page addin took ownership and
-    //      then the chain failed to restore it on navigation back.
-    //   2. show()/hide() used stale module-level DOM refs from whichever
-    //      closure happened to own the handler.
+    // ── Global key handler ────────────────────────────────────────────────
+    // One capture-phase listener on parentWin dispatches through
+    // parentWin.__ps.doShow / doHide, which bindEvents() always keeps
+    // pointing at a live addin's closures.
     //
-    // Fix: one permanent capture-phase listener on parentWin (guarded by
-    // __ps.globalKeyInstalled so multiple addin loads don't stack it).  It
-    // dispatches through parentWin.__ps.doShow / doHide, which every addin
-    // updates in bindEvents() so the call always reaches a live closure.
+    // The handler is tied to the addin that installed it.  Because iframe
+    // contexts are hard-destroyed on genuine browser back-navigation, the
+    // installing addin's closure can die silently.  We guard with
+    // __ps.activeAddins: each addin registers itself on load and removes
+    // itself on unload.  installGlobalKeyHandler only skips if the current
+    // handler's owner is still registered — otherwise it reinstalls from
+    // the current (live) context.
     function installGlobalKeyHandler() {
-        if (parentWin.__ps.globalKeyInstalled) {
-            psLog('installGlobalKeyHandler — already installed, skipping');
+        var handlerOwner = parentWin.__ps.keyHandlerAddin;
+        var ownerAlive   = !!(handlerOwner &&
+                              parentWin.__ps.activeAddins &&
+                              parentWin.__ps.activeAddins[handlerOwner]);
+
+        psLog('installGlobalKeyHandler — globalKeyInstalled=', !!parentWin.__ps.globalKeyInstalled,
+              '| handlerOwner=', handlerOwner || 'none',
+              '| ownerAlive=', ownerAlive);
+
+        if (parentWin.__ps.globalKeyInstalled && ownerAlive) {
+            psLog('installGlobalKeyHandler — SKIPPING (owner addin', handlerOwner, 'is still active)');
             return;
         }
 
-        psLog('installGlobalKeyHandler — installing permanent handler');
+        // Remove the stale handler if we have a reference to it.
+        if (parentWin.__ps.globalKeyFn) {
+            parentWin.removeEventListener('keydown', parentWin.__ps.globalKeyFn, true);
+            psLog('installGlobalKeyHandler — removed stale handler from addin:', handlerOwner);
+        }
 
-        parentWin.addEventListener('keydown', function (e) {
-            if (e.key !== '/' && e.key !== 'Escape') return; // fast-path non-relevant keys
+        psLog('installGlobalKeyHandler — installing handler for addin:', _addinId);
+        parentWin.__ps.keyHandlerAddin = _addinId;
+
+        var keyFn = function (e) {
+        if (e.key !== '/' && e.key !== 'Escape') return; // fast-path non-relevant keys
+            // This log proves which addin's closure is alive and executing.
+            psLog('[KEY HANDLER — closure from addin:', _addinId, '] keydown', e.key);
             var ps = parentWin.__ps;
             if (!ps || !ps._s) {
                 psLog('keydown', e.key, '— __ps or _s missing, ignoring');
@@ -396,8 +438,10 @@
                 return;
             }
             psLog('keydown / — no condition matched (isVisible:', shared.isVisible, ', isEditable:', isEditable(e.target), ')');
-        }, true);
+        };
 
+        parentWin.__ps.globalKeyFn = keyFn;
+        parentWin.addEventListener('keydown', keyFn, true);
         parentWin.__ps.globalKeyInstalled = true;
     }
 
@@ -439,11 +483,12 @@
         var prevDoShow = parentWin.__ps.doShow || null;
         var prevDoHide = parentWin.__ps.doHide || null;
         var prevInvoke = parentWin.__ps.prevInvoke || null; // set by registerInvokeBridge()
-        psLog('bindEvents — prevDoShow:', prevDoShow ? 'set' : 'null',
+        psLog('bindEvents — addin:', _addinId,
+              '| prevDoShow:', prevDoShow ? 'set' : 'null',
               '| prevInvoke:', prevInvoke ? 'set' : 'null');
         parentWin.__ps.doShow = show;
         parentWin.__ps.doHide = hide;
-        psLog('bindEvents — doShow/doHide now point to this addin');
+        psLog('bindEvents — doShow/doHide now point to addin:', _addinId);
 
         window.addEventListener('unload', function () {
             psLog('unload (bindEvents) — restoring doShow:', (prevDoShow || show) ? 'prevDoShow||show' : 'null',
