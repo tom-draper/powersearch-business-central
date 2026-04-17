@@ -118,6 +118,12 @@ codeunit 61552 "PowerSearch Engine"
         if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
         if Setup."Search Reports" then SearchReports(Query, MaxPerType, ResultArray);
         TryGetCalculator(Query, ResultArray);
+
+        // Strip BC filter-operator characters before using the query in SetFilter
+        // calls.  Characters like '=', '<', '>' are interpreted as filter operators
+        // and produce "Did not expect '='" errors when embedded in @*...*  patterns.
+        Query := SanitizeQueryForFilter(Query);
+
         if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
         if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
         if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
@@ -1094,6 +1100,20 @@ codeunit 61552 "PowerSearch Engine"
     local procedure TryEvaluateExpression(var TypeHelper: Codeunit "Type Helper"; var Result: Variant; Expression: Text)
     begin
         TypeHelper.Evaluate(Result, Expression, '', 'en-US');
+    end;
+
+    /// Removes characters that BC interprets as filter operators so they cannot
+    /// corrupt a SetFilter call.  Applied once in Search() before all record
+    /// search procedures.  TryGetCalculator receives the raw query before this
+    /// so math expressions are not affected.
+    local procedure SanitizeQueryForFilter(Query: Text): Text
+    begin
+        Query := Query.Replace('=', '');
+        Query := Query.Replace('<', '');
+        Query := Query.Replace('>', '');
+        Query := Query.Replace('&', '');
+        Query := Query.Replace('|', '');
+        exit(Query);
     end;
 
     local procedure AddTopResult(var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer; MaxResults: Integer; ResultObj: JsonObject; Score: Integer)
