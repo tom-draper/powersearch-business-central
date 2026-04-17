@@ -81,6 +81,21 @@ page 61551 "PowerSearch Setup"
                     ApplicationArea = All;
                     ToolTip = 'Include projects / jobs in search results.';
                 }
+                field("Search Employees"; Rec."Search Employees")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include employees in search results.';
+                }
+                field("Search Fixed Assets"; Rec."Search Fixed Assets")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include fixed assets in search results.';
+                }
+                field("Search Resources"; Rec."Search Resources")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Include resources in search results.';
+                }
                 field("Search Navigation"; Rec."Search Navigation")
                 {
                     ApplicationArea = All;

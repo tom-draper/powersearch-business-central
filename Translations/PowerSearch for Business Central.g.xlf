@@ -123,6 +123,16 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Customers - Property ToolTip</note>
         </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 4241975089 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include employees in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Employees - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 1928725781 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include fixed assets in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Fixed Assets - Property ToolTip</note>
+        </trans-unit>
         <trans-unit id="Page 3862216370 - Control 3919214524 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include general ledger accounts in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
@@ -152,6 +162,11 @@
           <source>Include open purchase orders in search results.</source>
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Purchase Orders - Property ToolTip</note>
+        </trans-unit>
+        <trans-unit id="Page 3862216370 - Control 2627533001 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Include resources in search results.</source>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page PowerSearch Setup - Control Search Resources - Property ToolTip</note>
         </trans-unit>
         <trans-unit id="Page 3862216370 - Control 1614567064 - Property 1295455071" size-unit="char" translate="yes" xml:space="preserve">
           <source>Include posted sales invoices in search results.</source>

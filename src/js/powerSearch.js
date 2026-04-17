@@ -338,19 +338,18 @@
     //      closure happened to own the handler.
     //
     // Fix: one permanent capture-phase listener on parentWin (guarded by
-    // __ps.globalKeyReady so multiple addin loads don't stack it).  It
+    // __ps.globalKeyInstalled so multiple addin loads don't stack it).  It
     // dispatches through parentWin.__ps.doShow / doHide, which every addin
     // updates in bindEvents() so the call always reaches a live closure.
     function installGlobalKeyHandler() {
-        var prevKeyFn = parentWin.__ps.globalKeyFn || null;
-        if (prevKeyFn) {
-            parentWin.removeEventListener('keydown', prevKeyFn, true);
-            psLog('installGlobalKeyHandler — replaced previous handler');
-        } else {
-            psLog('installGlobalKeyHandler — installing for first time');
+        if (parentWin.__ps.globalKeyInstalled) {
+            psLog('installGlobalKeyHandler — already installed, skipping');
+            return;
         }
 
-        var keyFn = function (e) {
+        psLog('installGlobalKeyHandler — installing permanent handler');
+
+        parentWin.addEventListener('keydown', function (e) {
             if (e.key !== '/' && e.key !== 'Escape') return; // fast-path non-relevant keys
             var ps = parentWin.__ps;
             if (!ps || !ps._s) {
@@ -364,8 +363,7 @@
                 '| isVisible:', shared.isVisible,
                 '| target:', e.target && e.target.tagName,
                 '| isEditable:', isEditable(e.target),
-                '| doShow:', ps.doShow ? 'set' : 'NULL',
-                '| globalKeyFn-match:', ps.globalKeyFn === keyFn);
+                '| doShow:', ps.doShow ? 'set' : 'NULL');
 
             if (e.key === 'Escape' && shared.isVisible) {
                 e.stopPropagation();
@@ -398,21 +396,9 @@
                 return;
             }
             psLog('keydown / — no condition matched (isVisible:', shared.isVisible, ', isEditable:', isEditable(e.target), ')');
-        };
+        }, true);
 
-        parentWin.__ps.globalKeyFn = keyFn;
-        parentWin.addEventListener('keydown', keyFn, true);
-
-        window.addEventListener('unload', function () {
-            psLog('unload (key handler) — restoring prevKeyFn:', prevKeyFn ? 'yes' : 'null');
-            if (!parentWin.__ps || parentWin.__ps.globalKeyFn !== keyFn) {
-                psLog('unload (key handler) — skipped, not current owner');
-                return;
-            }
-            parentWin.removeEventListener('keydown', keyFn, true);
-            parentWin.__ps.globalKeyFn = prevKeyFn;
-            if (prevKeyFn) parentWin.addEventListener('keydown', prevKeyFn, true);
-        });
+        parentWin.__ps.globalKeyInstalled = true;
     }
 
     // ── Per-addin events (input / backdrop / mouse) ────────────────────────
@@ -468,7 +454,19 @@
                 if (handlers.input && handlers.onInput) handlers.input.removeEventListener('input', handlers.onInput);
                 if (handlers.input && handlers.onInputNav) handlers.input.removeEventListener('keydown', handlers.onInputNav);
                 if (handlers.backdrop && handlers.onHide) handlers.backdrop.removeEventListener('click', handlers.onHide);
-                parentWin.__ps.boundHandlers = null;
+                // Restore the previous addin's listeners so the overlay input
+                // remains functional if this addin was short-lived (e.g. a
+                // transitional frame during back navigation).
+                if (prev) {
+                    if (prev.doc && prev.onMouseMove) prev.doc.addEventListener('mousemove', prev.onMouseMove);
+                    if (prev.input && prev.onInput) prev.input.addEventListener('input', prev.onInput);
+                    if (prev.input && prev.onInputNav) prev.input.addEventListener('keydown', prev.onInputNav);
+                    if (prev.backdrop && prev.onHide) prev.backdrop.addEventListener('click', prev.onHide);
+                    parentWin.__ps.boundHandlers = prev;
+                    psLog('unload (bindEvents) — restored prev handlers');
+                } else {
+                    parentWin.__ps.boundHandlers = null;
+                }
             }
             if (parentWin.__ps.doShow === show) parentWin.__ps.doShow = prevDoShow || show;
             if (parentWin.__ps.doHide === hide) parentWin.__ps.doHide = prevDoHide || hide;
