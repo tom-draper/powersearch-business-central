@@ -217,6 +217,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Customer.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", "E-Mail", Contact);
         Customer.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -230,13 +231,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Customer.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Customer');
                 Obj.Add('id', Customer."No.");
                 Obj.Add('title', Customer.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Customer.City, Customer."Country/Region Code"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Customer."No.", Customer.Name, Query));
-            until Customer.Next() = 0;
+            until (Customer.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -248,6 +250,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Vendor.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", Contact);
         Vendor.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -260,13 +263,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Vendor.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Vendor');
                 Obj.Add('id', Vendor."No.");
                 Obj.Add('title', Vendor.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Vendor.City, Vendor."Country/Region Code"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Vendor."No.", Vendor.Name, Query));
-            until Vendor.Next() = 0;
+            until (Vendor.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -278,6 +282,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Item.SetLoadFields("No.", Description, "Description 2", "Vendor Item No.", "Base Unit of Measure");
         Item.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -290,13 +295,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Item.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Item');
                 Obj.Add('id', Item."No.");
                 Obj.Add('title', Item.Description);
                 Obj.Add('subtitle', Item."No." + ' · ' + Format(Item."Base Unit of Measure"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Item."No.", Item.Description, Query));
-            until Item.Next() = 0;
+            until (Item.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -308,6 +314,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Contact.SetLoadFields("No.", Name, "Phone No.", "E-Mail", "Company Name");
         Contact.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -320,13 +327,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Contact.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Contact');
                 Obj.Add('id', Contact."No.");
                 Obj.Add('title', Contact.Name);
                 Obj.Add('subtitle', BuildContactSubtitle(Contact."Company Name", Contact."Phone No."));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Contact."No.", Contact.Name, Query));
-            until Contact.Next() = 0;
+            until (Contact.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -338,6 +346,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         SalesHeader.SetLoadFields("No.", "Document Type", "Sell-to Customer Name", "External Document No.");
         SalesHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -350,13 +359,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if SalesHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'SalesOrder');
                 Obj.Add('id', SalesHeader."No.");
                 Obj.Add('title', 'SO ' + SalesHeader."No.");
                 Obj.Add('subtitle', SalesHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesHeader."No.", SalesHeader."Sell-to Customer Name", Query));
-            until SalesHeader.Next() = 0;
+            until (SalesHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -368,6 +378,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         PurchaseHeader.SetLoadFields("No.", "Document Type", "Buy-from Vendor Name", "Vendor Order No.");
         PurchaseHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -380,13 +391,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if PurchaseHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PurchaseOrder');
                 Obj.Add('id', PurchaseHeader."No.");
                 Obj.Add('title', 'PO ' + PurchaseHeader."No.");
                 Obj.Add('subtitle', PurchaseHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchaseHeader."No.", PurchaseHeader."Buy-from Vendor Name", Query));
-            until PurchaseHeader.Next() = 0;
+            until (PurchaseHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -398,6 +410,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         SalesInvHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -409,13 +422,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if SalesInvHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'SalesInvoice');
                 Obj.Add('id', SalesInvHeader."No.");
                 Obj.Add('title', 'SI ' + SalesInvHeader."No.");
                 Obj.Add('subtitle', SalesInvHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesInvHeader."No.", SalesInvHeader."Sell-to Customer Name", Query));
-            until SalesInvHeader.Next() = 0;
+            until (SalesInvHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -427,6 +441,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         PurchInvHeader.SetLoadFields("No.", "Buy-from Vendor Name");
         PurchInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -437,13 +452,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if PurchInvHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PurchaseInvoice');
                 Obj.Add('id', PurchInvHeader."No.");
                 Obj.Add('title', 'PI ' + PurchInvHeader."No.");
                 Obj.Add('subtitle', PurchInvHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchInvHeader."No.", PurchInvHeader."Buy-from Vendor Name", Query));
-            until PurchInvHeader.Next() = 0;
+            until (PurchInvHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -455,6 +471,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         GLAccount.SetLoadFields("No.", Name, "Account Type");
         GLAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -465,13 +482,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if GLAccount.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'GLAccount');
                 Obj.Add('id', GLAccount."No.");
                 Obj.Add('title', GLAccount.Name);
                 Obj.Add('subtitle', GLAccount."No." + ' · ' + Format(GLAccount."Account Type"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(GLAccount."No.", GLAccount.Name, Query));
-            until GLAccount.Next() = 0;
+            until (GLAccount.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -483,6 +501,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         BankAccount.SetLoadFields("No.", Name, "Bank Account No.");
         BankAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -494,13 +513,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if BankAccount.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'BankAccount');
                 Obj.Add('id', BankAccount."No.");
                 Obj.Add('title', BankAccount.Name);
                 Obj.Add('subtitle', BankAccount."Bank Account No.");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(BankAccount."No.", BankAccount.Name, Query));
-            until BankAccount.Next() = 0;
+            until (BankAccount.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -512,6 +532,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Job.SetLoadFields("No.", Description, "Bill-to Name");
         Job.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -523,13 +544,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Job.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Job');
                 Obj.Add('id', Job."No.");
                 Obj.Add('title', Job.Description);
                 Obj.Add('subtitle', BuildJobSubtitle(Job."No.", Job."Bill-to Name"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Job."No.", Job.Description, Query));
-            until Job.Next() = 0;
+            until (Job.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -542,6 +564,7 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         DisplayName: Text;
+        i: Integer;
     begin
         Employee.SetLoadFields("No.", "First Name", "Last Name", "Job Title");
         Employee.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -554,6 +577,7 @@ codeunit 61552 "PowerSearch Engine"
 
         if Employee.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 DisplayName := (Employee."First Name" + ' ' + Employee."Last Name").Trim();
                 Obj.Add('type', 'Employee');
@@ -561,7 +585,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', DisplayName);
                 Obj.Add('subtitle', Employee."Job Title");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Employee."No.", DisplayName, Query));
-            until Employee.Next() = 0;
+            until (Employee.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -573,6 +597,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         FA.SetLoadFields("No.", Description, "FA Class Code", "FA Subclass Code");
         FA.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -584,13 +609,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if FA.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'FixedAsset');
                 Obj.Add('id', FA."No.");
                 Obj.Add('title', FA.Description);
                 Obj.Add('subtitle', BuildFASubtitle(FA));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(FA."No.", FA.Description, Query));
-            until FA.Next() = 0;
+            until (FA.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -615,6 +641,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         Resource.SetLoadFields("No.", Name, "Base Unit of Measure", Type);
         Resource.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -625,13 +652,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if Resource.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'Resource');
                 Obj.Add('id', Resource."No.");
                 Obj.Add('title', Resource.Name);
                 Obj.Add('subtitle', Resource."No." + ' · ' + Format(Resource.Type));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Resource."No.", Resource.Name, Query));
-            until Resource.Next() = 0;
+            until (Resource.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -641,6 +669,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         // ── Actions ──────────────────────────────────────────────────────────
         AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -837,6 +866,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         // ── Finance Reports ──────────────────────────────────────────────────
         AddReportResult(6, 'Trial Balance', 'Finance', 'gl trial balance report financial statement summary check coa', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -929,6 +959,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         SalesCrMemoHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -940,13 +971,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if SalesCrMemoHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PostedSalesCreditMemo');
                 Obj.Add('id', SalesCrMemoHeader."No.");
                 Obj.Add('title', 'SCM ' + SalesCrMemoHeader."No.");
                 Obj.Add('subtitle', SalesCrMemoHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesCrMemoHeader."No.", SalesCrMemoHeader."Sell-to Customer Name", Query));
-            until SalesCrMemoHeader.Next() = 0;
+            until (SalesCrMemoHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -958,6 +990,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         SalesShipmentHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesShipmentHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -969,13 +1002,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if SalesShipmentHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PostedSalesShipment');
                 Obj.Add('id', SalesShipmentHeader."No.");
                 Obj.Add('title', 'SS ' + SalesShipmentHeader."No.");
                 Obj.Add('subtitle', SalesShipmentHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesShipmentHeader."No.", SalesShipmentHeader."Sell-to Customer Name", Query));
-            until SalesShipmentHeader.Next() = 0;
+            until (SalesShipmentHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -987,6 +1021,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         PurchRcptHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Shipment No.");
         PurchRcptHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -998,13 +1033,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if PurchRcptHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PostedPurchaseReceipt');
                 Obj.Add('id', PurchRcptHeader."No.");
                 Obj.Add('title', 'PR ' + PurchRcptHeader."No.");
                 Obj.Add('subtitle', PurchRcptHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchRcptHeader."No.", PurchRcptHeader."Buy-from Vendor Name", Query));
-            until PurchRcptHeader.Next() = 0;
+            until (PurchRcptHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1016,6 +1052,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         PurchCrMemoHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Cr. Memo No.");
         PurchCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -1027,13 +1064,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if PurchCrMemoHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'PostedPurchaseCreditMemo');
                 Obj.Add('id', PurchCrMemoHeader."No.");
                 Obj.Add('title', 'PCM ' + PurchCrMemoHeader."No.");
                 Obj.Add('subtitle', PurchCrMemoHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchCrMemoHeader."No.", PurchCrMemoHeader."Buy-from Vendor Name", Query));
-            until PurchCrMemoHeader.Next() = 0;
+            until (PurchCrMemoHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1045,6 +1083,7 @@ codeunit 61552 "PowerSearch Engine"
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
+        i: Integer;
     begin
         TransferHeader.SetLoadFields("No.", "Transfer-from Code", "Transfer-to Code");
         TransferHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
@@ -1056,13 +1095,14 @@ codeunit 61552 "PowerSearch Engine"
 
         if TransferHeader.FindSet() then
             repeat
+                i += 1;
                 Clear(Obj);
                 Obj.Add('type', 'TransferOrder');
                 Obj.Add('id', TransferHeader."No.");
                 Obj.Add('title', 'TO ' + TransferHeader."No.");
                 Obj.Add('subtitle', TransferHeader."Transfer-from Code" + ' -> ' + TransferHeader."Transfer-to Code");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(TransferHeader."No.", '', Query));
-            until TransferHeader.Next() = 0;
+            until (TransferHeader.Next() = 0) or (i >= 500);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;

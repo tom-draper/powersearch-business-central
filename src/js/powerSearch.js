@@ -12,7 +12,7 @@
     'use strict';
 
     // ── Constants ──────────────────────────────────────────────────────────
-    var CACHE_MAX = 10;
+    var CACHE_MAX = 25;
 
     // ── Parent document / window ───────────────────────────────────────────
     var parentDoc;
