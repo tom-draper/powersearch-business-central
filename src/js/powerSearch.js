@@ -61,43 +61,22 @@
 
     // ── Host-frame collapse ────────────────────────────────────────────────
     // BC allocates a visible grid cell for every role-center part even when
-    // the addin content is 1×1 px.  After the addin initialises we walk up
-    // from our iframe to the first ancestor with a meaningful rendered height
-    // and zero it out so no blank space appears on the home page.
-    // Using requestAnimationFrame ensures layout is settled before we read
-    // bounding rects.  The try/catch is a cross-origin guard.
-    //
-    // The walk is capped at 5 levels so we never accidentally collapse a
-    // major BC layout container (which caused the startup loading-spinner loop).
+    // the addin content is 1×1 px.  We hide our own iframe element so it
+    // takes no space, without touching any BC layout containers (which have
+    // ResizeObservers that would re-trigger BC's loading spinner if mutated).
+    // display:none on the iframe is enough — the JS context keeps running.
     // A global flag prevents re-running on subsequent page navigations.
     function collapseHostFrame() {
         if (parentWin.__ps && parentWin.__ps.hostFrameCollapsed) return;
-        requestAnimationFrame(() => {
-            try {
-                var frame = window.frameElement;
-                if (!frame) return;
-                var el = frame.parentElement;
-                var depth = 0;
-                while (el && el !== parentDoc.body && depth < 5) {
-                    var h = el.getBoundingClientRect().height;
-                    if (h > 2 && h < 150) {
-                        el.style.setProperty('height',         '0',      'important');
-                        el.style.setProperty('min-height',     '0',      'important');
-                        el.style.setProperty('overflow',       'hidden', 'important');
-                        el.style.setProperty('margin-top',     '0',      'important');
-                        el.style.setProperty('margin-bottom',  '0',      'important');
-                        el.style.setProperty('padding-top',    '0',      'important');
-                        el.style.setProperty('padding-bottom', '0',      'important');
-                        if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
-                        return;
-                    }
-                    el = el.parentElement;
-                    depth++;
-                }
-            } catch (e) {
-                if (parentWin.__ps?.debug) console.warn('collapseHostFrame failed', e);
-            }
-        });
+        try {
+            var frame = window.frameElement;
+            if (!frame) return;
+            frame.style.setProperty('display', 'none', 'important');
+            if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
+            psLog('collapseHostFrame — iframe hidden');
+        } catch (e) {
+            if (parentWin.__ps && parentWin.__ps.debug) console.warn('collapseHostFrame failed', e);
+        }
     }
 
     // ── Bootstrap ──────────────────────────────────────────────────────────
