@@ -745,7 +745,7 @@
                 s.loadingTimer = null;
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
-                    ' Search timed out. Please try again.</div>';
+                    ' Search timed out. Try refreshing the page.</div>';
                 setStatus('');
             }, 8000);
         }, 250);
