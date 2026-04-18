@@ -73,32 +73,30 @@
     function collapseHostFrame() {
         if (parentWin.__ps && parentWin.__ps.hostFrameCollapsed) return;
         requestAnimationFrame(() => {
-            requestAnimationFrame(function () {
-                try {
-                    var frame = window.frameElement;
-                    if (!frame) return;
-                    var el = frame.parentElement;
-                    var depth = 0;
-                    while (el && el !== parentDoc.body && depth < 5) {
-                        var h = el.getBoundingClientRect().height;
-                        if (h > 2 && h < 150) {
-                            el.style.setProperty('height',         '0',      'important');
-                            el.style.setProperty('min-height',     '0',      'important');
-                            el.style.setProperty('overflow',       'hidden', 'important');
-                            el.style.setProperty('margin-top',     '0',      'important');
-                            el.style.setProperty('margin-bottom',  '0',      'important');
-                            el.style.setProperty('padding-top',    '0',      'important');
-                            el.style.setProperty('padding-bottom', '0',      'important');
-                            if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
-                            return;
-                        }
-                        el = el.parentElement;
-                        depth++;
+            try {
+                var frame = window.frameElement;
+                if (!frame) return;
+                var el = frame.parentElement;
+                var depth = 0;
+                while (el && el !== parentDoc.body && depth < 5) {
+                    var h = el.getBoundingClientRect().height;
+                    if (h > 2 && h < 150) {
+                        el.style.setProperty('height',         '0',      'important');
+                        el.style.setProperty('min-height',     '0',      'important');
+                        el.style.setProperty('overflow',       'hidden', 'important');
+                        el.style.setProperty('margin-top',     '0',      'important');
+                        el.style.setProperty('margin-bottom',  '0',      'important');
+                        el.style.setProperty('padding-top',    '0',      'important');
+                        el.style.setProperty('padding-bottom', '0',      'important');
+                        if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
+                        return;
                     }
-                } catch (e) {
-                    if (parentWin.__ps?.debug) console.warn('collapseHostFrame failed', e);
+                    el = el.parentElement;
+                    depth++;
                 }
-            });
+            } catch (e) {
+                if (parentWin.__ps?.debug) console.warn('collapseHostFrame failed', e);
+            }
         });
     }
 
@@ -543,20 +541,34 @@
         s.slashOverrideUntil = freshUntil;
         parentWin.__ps.postNavigateBlurUntil = 0; // consume the flag
 
-        // BC may autofocus the first field after async page rendering, so
-        // retry blur a few times during the post-navigation window.
-        [40, 160, 400, 900].forEach(function (delay) {
-            parentWin.setTimeout(function () {
-                var active = parentDoc.activeElement;
-                if (!active || active === searchInput) return;
-                if (!s.isVisible && isEditable(active) && Date.now() < freshUntil &&
-                    typeof active.blur === 'function') {
-                    active.blur();
-                }
-            }, delay);
-        });
+        psLog('runPostNavigateCleanup — freshUntil set, attaching focus listener');
+
+        // BC may have already focused a field before this cleanup ran — blur it now.
+        var already = parentDoc.activeElement;
+        psLog('runPostNavigateCleanup — activeElement at cleanup time:', already ? already.tagName : 'none', already ? (already.id || already.className || '') : '');
+        if (already && already !== searchInput && isEditable(already) && !s.isVisible) {
+            psLog('runPostNavigateCleanup — blurring already-focused element immediately');
+            already.blur();
+        }
+
+        // Then listen for any subsequent auto-focus BC fires during async page rendering.
+        var blurOnFocus = function (e) {
+            if (s.isVisible) return; // PS overlay is open — don't interfere
+            if (!e.target || e.target === searchInput) return;
+            if (!isEditable(e.target)) return;
+            if (Date.now() >= freshUntil) {
+                psLog('post-navigate blur listener — window expired, removing listener');
+                parentWin.removeEventListener('focus', blurOnFocus, true);
+                return;
+            }
+            psLog('post-navigate blur — focus event on', e.target.tagName, e.target.id || e.target.className || '', '— blurring');
+            e.target.blur();
+        };
+        parentWin.addEventListener('focus', blurOnFocus, true);
 
         parentWin.setTimeout(function () {
+            psLog('runPostNavigateCleanup — 1525ms cleanup, removing focus listener');
+            parentWin.removeEventListener('focus', blurOnFocus, true);
             if (s.slashOverrideUntil === freshUntil) s.slashOverrideUntil = 0;
         }, 1525);
     }
