@@ -30,6 +30,11 @@ controladdin PowerSearch
     ///             'GLAccount' | 'BankAccount' | 'Job'
     event OnNavigate(RecordType: Text; RecordId: Text);
 
+    /// Fired by JS after init to load recent searches in the background.
+    /// Decoupled from ControlReady so BC can dismiss the loading spinner
+    /// immediately without waiting for the IsolatedStorage read.
+    event OnRequestRecentSearches();
+
     // ── Procedures  (AL → JavaScript) ──────────────────────────────────────
     /// Push search results JSON to the UI.
     procedure SetSearchResults(ResultsJson: Text);

@@ -30,13 +30,24 @@ page 61550 "PS Part"
             {
                 ApplicationArea = All;
 
-                /// Addin is mounted: push recent searches so the overlay can show them
-                /// before the user has typed anything.
+                /// Addin is mounted. Kept empty so BC can dismiss the loading
+                /// spinner immediately — recent searches are loaded via
+                /// OnRequestRecentSearches fired by JS after init.
                 trigger ControlReady()
+                begin
+                end;
+
+                /// JS fires this once after init (only when not already cached in
+                /// shared state) to load recent searches without blocking ControlReady.
+                trigger OnRequestRecentSearches()
                 var
                     RecentSearches: Codeunit "PowerSearch Recent Searches";
+                    SessionState: Codeunit "PowerSearch Session State";
                 begin
+                    if SessionState.IsRecentSearchesLoaded() then
+                        exit;
                     CurrPage.SearchAddin.SetRecentSearches(RecentSearches.GetRecentSearches());
+                    SessionState.MarkRecentSearchesLoaded();
                 end;
 
                 /// JS fires this when the user types a search query (debounced 250 ms).

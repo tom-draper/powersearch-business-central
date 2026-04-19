@@ -27,11 +27,14 @@
 
     // ── Debug logging ─────────────────────────────────────────────────────
     var _addinId = Math.random().toString(36).slice(2, 6); // unique per iframe load
+    var _t0 = performance.now(); // timestamp base for this addin load
     function psLog() {
+        var ms = (performance.now() - _t0).toFixed(1);
         var args = Array.prototype.slice.call(arguments);
-        args.unshift('[PS:' + _addinId + ']');
+        args.unshift('[PS:' + _addinId + ' +' + ms + 'ms]');
         console.log.apply(console, args);
     }
+
 
     // ── Shared mutable state ───────────────────────────────────────────────
     // BC loads a fresh addin iframe on every page navigation.  Without shared
@@ -75,16 +78,25 @@
             if (parentWin.__ps) parentWin.__ps.hostFrameCollapsed = true;
             psLog('collapseHostFrame — iframe hidden');
         } catch (e) {
-            if (parentWin.__ps && parentWin.__ps.debug) console.warn('collapseHostFrame failed', e);
+            psLog('collapseHostFrame failed:', e);
         }
+    }
+
+    // ── Recent searches lazy load ──────────────────────────────────────────
+    // Fires OnRequestRecentSearches once per BC session so ControlReady can
+    // stay empty (no IsolatedStorage read) and BC dismisses the spinner fast.
+    function requestRecentSearchesIfNeeded() {
+        if (s && s.recentSearchesLoaded) return;
+        psLog('requestRecentSearchesIfNeeded — firing OnRequestRecentSearches');
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('OnRequestRecentSearches', []);
     }
 
     // ── Bootstrap ──────────────────────────────────────────────────────────
     function init() {
+        if (!parentWin.__ps) parentWin.__ps = {};
+
         psLog('init — page URL:', parentWin.location.href);
         collapseHostFrame();
-
-        if (!parentWin.__ps) parentWin.__ps = {};
 
         // Register this addin as active so installGlobalKeyHandler can check
         // whether the current handler's owner context is still alive.
@@ -119,17 +131,18 @@
         // Initialise or adopt shared state.
         if (!parentWin.__ps._s) {
             parentWin.__ps._s = {
-                isVisible:         false,
-                results:           [],
-                selectedIndex:     -1,
-                inflightQuery:     null,
-                inflightRequestId: 0,
-                searchTimeoutTimer: null,
-                loadingTimer:      null,
-                recentSearches:    [],
-                mouseMoved:        false,
-                slashOverrideUntil: 0,
-                clockInterval:     null
+                isVisible:             false,
+                results:               [],
+                selectedIndex:         -1,
+                inflightQuery:         null,
+                inflightRequestId:     0,
+                searchTimeoutTimer:    null,
+                loadingTimer:          null,
+                recentSearches:        [],
+                recentSearchesLoaded:  false,
+                mouseMoved:            false,
+                slashOverrideUntil:    0,
+                clockInterval:         null
             };
         }
         s = parentWin.__ps._s;
@@ -149,14 +162,19 @@
             statusEl         = parentDoc.getElementById('ps-status');
             bindEvents();
             Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
+            requestRecentSearchesIfNeeded();
             return;
         }
 
+        // Fire ControlReady BEFORE injecting styles/HTML so BC can dismiss its
+        // loading spinner immediately — the overlay is hidden by default so the
+        // deferred injection is invisible to the user.
+        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
+        requestRecentSearchesIfNeeded();
         psLog('init — injecting overlay');
         injectStyles();
         injectHTML();
         bindEvents();
-        Microsoft.Dynamics.NAV.InvokeExtensibilityMethod('ControlReady', []);
     }
 
     // ── Styles ─────────────────────────────────────────────────────────────
@@ -1037,6 +1055,18 @@
             parentWin.__ps.postNavigateBlurUntil = postNavigateUntil;
         }
         s.slashOverrideUntil = postNavigateUntil;
+
+        // Optimistically update recent searches in JS so ControlReady can skip
+        // the IsolatedStorage read on the next page load (SingleInstance codeunit
+        // guards the AL side; this keeps the JS state in sync without a roundtrip).
+        var q = searchInput ? searchInput.value.trim() : '';
+        if (q.length >= 2) {
+            var qLower = q.toLowerCase();
+            s.recentSearches = [q]
+                .concat(s.recentSearches.filter(function (x) { return x.toLowerCase() !== qLower; }))
+                .slice(0, 8);
+        }
+
         hide();
         parentWin.__ps.invoke('OnNavigate', [r.type, r.id]);
     }
@@ -1135,6 +1165,7 @@
     window.SetRecentSearches = function (json) {
         if (!parentWin.__ps) parentWin.__ps = {};
         try { s.recentSearches = JSON.parse(json); } catch (e) { s.recentSearches = []; }
+        s.recentSearchesLoaded = true;
         if (s.isVisible && searchInput && searchInput.value.trim() === '') renderEmpty();
     };
 
