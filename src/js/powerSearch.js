@@ -175,6 +175,7 @@
         injectStyles();
         injectHTML();
         bindEvents();
+        requestRecentSearchesIfNeeded();
     }
 
     // ── Styles ─────────────────────────────────────────────────────────────
@@ -752,6 +753,7 @@
                 s.inflightQuery = null;
                 s.inflightRequestId = 0;
                 s.loadingTimer = null;
+                hideLoadingIndicator();
                 resultsContainer.innerHTML =
                     '<div class="ps-error-msg">' + iconError() +
                     ' Search timed out. Try refreshing the page.</div>';
@@ -824,6 +826,7 @@
         clearClockInterval();
         s.inflightQuery = null;
         s.inflightRequestId = 0;
+        hideLoadingIndicator();
         if (overlayEl) overlayEl.classList.remove('ps-visible');
         if (inputEl) inputEl.blur();
     }
@@ -848,12 +851,23 @@
     // ── Loading / Results ──────────────────────────────────────────────────
     function showLoading() {
         setStatus('');
+        var modal = parentDoc.getElementById('ps-modal');
+        if (modal) modal.classList.add('ps-searching');
+        // If results are already visible keep them — only show the full
+        // spinner placeholder when the results area is otherwise empty.
+        if (s.results.length > 0) return;
         if (resultsContainer.querySelector('.ps-loading')) return;
         resultsContainer.innerHTML =
             '<div class="ps-loading"><div class="ps-spinner"></div>Searching\u2026</div>';
     }
 
+    function hideLoadingIndicator() {
+        var modal = parentDoc.getElementById('ps-modal');
+        if (modal) modal.classList.remove('ps-searching');
+    }
+
     function renderResults(data) {
+        hideLoadingIndicator();
         parentWin.clearTimeout(s.searchTimeoutTimer);
         s.results = data;
         s.selectedIndex = s.results.length > 0 ? 0 : -1;

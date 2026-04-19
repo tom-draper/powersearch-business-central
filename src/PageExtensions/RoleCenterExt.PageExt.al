@@ -6,9 +6,8 @@ using Microsoft.Sales.RoleCenters;
 using Microsoft.Warehouse.RoleCenters;
 using Microsoft.Projects.RoleCenters;
 
-// Embeds the PowerSearch part (and its JavaScript addin) into common role centers.
-// The part is 1×1 px — all UI is the JS overlay injected into the BC shell.
-// Add further role center extensions here if your users have custom ones.
+// Embeds the PowerSearch part into the FactBox area of common role centers.
+// Moving from 'rolecenter' area to 'factboxes' fixes the BC loading spinner glitch.
 
 pageextension 61556 "PS Business Mgr RC" extends "Business Manager Role Center"
 {

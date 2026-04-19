@@ -12,8 +12,6 @@ controladdin PowerSearch
     MinimumWidth = 1;
     MaximumHeight = 1;
     MaximumWidth = 1;
-    VerticalShrink = true;
-    HorizontalShrink = true;
 
     Scripts = 'src/js/powerSearch.js';
 

@@ -1,6 +1,5 @@
 namespace PowerSearch.BusinessCentral;
 
-using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Sales.Customer;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Inventory.Item;
@@ -29,13 +28,6 @@ page 61550 "PS Part"
             usercontrol(SearchAddin; PowerSearch)
             {
                 ApplicationArea = All;
-
-                /// Addin is mounted. Kept empty so BC can dismiss the loading
-                /// spinner immediately — recent searches are loaded via
-                /// OnRequestRecentSearches fired by JS after init.
-                trigger ControlReady()
-                begin
-                end;
 
                 /// JS fires this once after init (only when not already cached in
                 /// shared state) to load recent searches without blocking ControlReady.
