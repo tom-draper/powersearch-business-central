@@ -12,7 +12,9 @@
     'use strict';
 
     // ── Constants ──────────────────────────────────────────────────────────
-    var CACHE_MAX = 25;
+    var CACHE_MAX = 50;
+    var DEBOUNCE_FAST_MS = 90;
+    var DEBOUNCE_NORMAL_MS = 170;
 
     // ── Parent document / window ───────────────────────────────────────────
     var parentDoc;
@@ -142,7 +144,8 @@
                 recentSearchesLoaded:  false,
                 mouseMoved:            false,
                 slashOverrideUntil:    0,
-                clockInterval:         null
+                clockInterval:         null,
+                lastInputQuery:        ''
             };
         }
         s = parentWin.__ps._s;
@@ -677,6 +680,87 @@
         }
     }
 
+    function normalizeQuery(q) {
+        return (q || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function cacheGet(query) {
+        var cache = parentWin.__ps && parentWin.__ps.cache;
+        var key = normalizeQuery(query);
+        if (!cache || key.length < 2) return null;
+        if (!Object.prototype.hasOwnProperty.call(cache.map, key)) return null;
+        return cache.map[key];
+    }
+
+    function cachePut(query, data) {
+        var cache = parentWin.__ps && parentWin.__ps.cache;
+        var key = normalizeQuery(query);
+        if (!cache || key.length < 2) return;
+        if (!Object.prototype.hasOwnProperty.call(cache.map, key)) {
+            cache.keys.push(key);
+            if (cache.keys.length > CACHE_MAX) delete cache.map[cache.keys.shift()];
+        }
+        cache.map[key] = data;
+    }
+
+    function findBestPrefixCacheEntry(query) {
+        var cache = parentWin.__ps && parentWin.__ps.cache;
+        var key = normalizeQuery(query);
+        var i, cachedKey;
+
+        if (!cache || key.length < 3) return null;
+
+        for (i = cache.keys.length - 1; i >= 0; i -= 1) {
+            cachedKey = cache.keys[i];
+            if ((cachedKey.length < key.length) && (key.indexOf(cachedKey) === 0)) {
+                return { key: cachedKey, data: cache.map[cachedKey] || [] };
+            }
+        }
+
+        return null;
+    }
+
+    function matchesCachedResult(result, query) {
+        var key = normalizeQuery(query);
+        var tokens = key ? key.split(' ') : [];
+        var haystack = normalizeQuery(
+            (result.id || '') + ' ' +
+            (result.title || '') + ' ' +
+            (result.subtitle || '') + ' ' +
+            (result.type || '')
+        );
+
+        if (!tokens.length || !haystack) return false;
+        return tokens.every(function (token) {
+            return haystack.indexOf(token) >= 0;
+        });
+    }
+
+    function getPrefixPreview(query) {
+        var prefixEntry = findBestPrefixCacheEntry(query);
+        var filtered;
+
+        if (!prefixEntry) return null;
+
+        filtered = prefixEntry.data.filter(function (result) {
+            return matchesCachedResult(result, query);
+        });
+
+        if (!filtered.length) return null;
+        return filtered;
+    }
+
+    function getDebounceMs(query) {
+        var normalized = normalizeQuery(query);
+        var previous = s.lastInputQuery || '';
+
+        if (previous && normalized.length > previous.length && normalized.indexOf(previous) === 0) {
+            return DEBOUNCE_FAST_MS;
+        }
+
+        return DEBOUNCE_NORMAL_MS;
+    }
+
     function onInput() {
         parentWin.clearTimeout(debounceTimer);
         parentWin.clearTimeout(s.searchTimeoutTimer);
@@ -684,13 +768,16 @@
         clearClockInterval();
 
         var q = searchInput.value.trim();
+        var normalizedQ = normalizeQuery(q);
 
         if (q.length === 0) {
+            s.lastInputQuery = '';
             setStatus('');
             renderEmpty();
             return;
         }
         if (q.length < 2) {
+            s.lastInputQuery = normalizedQ;
             setStatus('');
             renderEmpty();
             return;
@@ -704,15 +791,24 @@
         }
 
         // Serve from cache if this exact query was seen before.
-        var cache = parentWin.__ps && parentWin.__ps.cache;
-        if (cache && Object.prototype.hasOwnProperty.call(cache.map, q)) {
-            renderResults(cache.map[q]);
+        var cachedResults = cacheGet(q);
+        if (cachedResults) {
+            s.lastInputQuery = normalizedQ;
+            renderResults(cachedResults);
             return;
         }
 
+        var prefixPreview = getPrefixPreview(q);
+        if (prefixPreview) {
+            renderResults(prefixPreview);
+        }
+
+        var debounceMs = getDebounceMs(q);
+        s.lastInputQuery = normalizedQ;
+
         debounceTimer = parentWin.setTimeout(function () {
             var requestId = s.inflightRequestId + 1;
-            s.inflightQuery = q;
+            s.inflightQuery = normalizedQ;
             s.inflightRequestId = requestId;
 
             // Evaluate arithmetic expressions client-side so we never send
@@ -737,7 +833,7 @@
             if (s.results.length === 0 && resultsContainer &&
                 resultsContainer.textContent.indexOf('No results found') >= 0) {
                 s.loadingTimer = parentWin.setTimeout(function () {
-                    if (s.inflightRequestId === requestId && s.inflightQuery === q) {
+                    if (s.inflightRequestId === requestId && s.inflightQuery === normalizedQ) {
                         showLoading();
                     }
                 }, 180);
@@ -748,7 +844,7 @@
             parentWin.__ps.invoke('OnSearch', [q]);
 
             s.searchTimeoutTimer = parentWin.setTimeout(function () {
-                if (s.inflightRequestId !== requestId || s.inflightQuery !== q) return;
+                if (s.inflightRequestId !== requestId || s.inflightQuery !== normalizedQ) return;
 
                 s.inflightQuery = null;
                 s.inflightRequestId = 0;
@@ -759,7 +855,7 @@
                     ' Search timed out. Try refreshing the page.</div>';
                 setStatus('');
             }, 8000);
-        }, 250);
+        }, debounceMs);
     }
 
     function onInputNav(e) {
@@ -805,14 +901,12 @@
         s.selectedIndex = -1;
         s.inflightQuery = null;
         s.inflightRequestId = 0;
+        s.lastInputQuery = '';
         inputEl.value = '';
         setStatus('');
         renderEmpty();
         overlayEl.classList.add('ps-visible');
         parentWin.setTimeout(function () { inputEl.focus(); }, 30);
-        if (parentWin.__ps && parentWin.__ps.cache) {
-            parentWin.__ps.cache = { keys: [], map: {} };
-        }
     }
 
     function hide() {
@@ -1153,7 +1247,7 @@
         s.loadingTimer = null;
 
         // Discard late responses that arrived after the user changed the query.
-        var currentQ = searchInput ? searchInput.value.trim() : '';
+        var currentQ = searchInput ? normalizeQuery(searchInput.value) : '';
         if (s.inflightQuery !== null && s.inflightQuery !== currentQ) {
             s.inflightQuery = null;
             s.inflightRequestId = 0;
@@ -1164,14 +1258,7 @@
         s.inflightQuery = null;
         s.inflightRequestId = 0;
 
-        if (cacheKey.length >= 2) {
-            var cache = parentWin.__ps.cache;
-            if (!Object.prototype.hasOwnProperty.call(cache.map, cacheKey)) {
-                cache.keys.push(cacheKey);
-                if (cache.keys.length > CACHE_MAX) delete cache.map[cache.keys.shift()];
-            }
-            cache.map[cacheKey] = data;
-        }
+        cachePut(cacheKey, data);
 
         renderResults(data);
     };

@@ -196,7 +196,7 @@ codeunit 61552 "PowerSearch Engine"
     local procedure CalcScore(RecNo: Text; RecTitle: Text; Query: Text): Integer
     var
         NoLower, TitleLower, QueryLower: Text;
-        QueryTokenCount, TokenMatchCount, Lev, FinalScore: Integer;
+        QueryTokenCount, TokenMatchCount, FinalScore: Integer;
     begin
         NoLower := LowerCase(RecNo);
         TitleLower := LowerCase(RecTitle);
@@ -211,30 +211,29 @@ codeunit 61552 "PowerSearch Engine"
         // 3. Title starts-with
         if StrPos(TitleLower, QueryLower) = 1 then exit(90);
 
-        // 4. Token-based matching & Typos
+        // 4. Token-based matching.
+        // CountMatchingTokens already supports token-level typo tolerance, so
+        // avoid a full query-vs-title Levenshtein pass for every candidate.
         QueryTokenCount := CountTokens(QueryLower);
+        if QueryTokenCount = 0 then
+            exit(20);
         TokenMatchCount := CountMatchingTokens(QueryLower, TitleLower);
-        
+
         if TokenMatchCount > 0 then begin
-            Lev := CalculateLevenshteinDistance(QueryLower, TitleLower);
-            
-            // Base score based on token coverage (40-80)
-            FinalScore := 40 + Round(40 * (TokenMatchCount / QueryTokenCount), 1);
-            
-            // Penalty for typos (max -20)
-            FinalScore -= Minimum(Lev * 2, 20);
-            
-            if FinalScore < 30 then FinalScore := 30; // Min score for token match
+            FinalScore := 44 + Round(32 * (TokenMatchCount / QueryTokenCount), 1);
+
+            if StrPos(TitleLower, QueryLower) > 0 then
+                FinalScore += 6;
+
+            if TokensMatchInOrder(QueryLower, TitleLower) then
+                FinalScore += 6;
+
+            if FinalScore > 88 then
+                FinalScore := 88;
             exit(FinalScore);
         end;
 
         exit(20);
-    end;
-
-    local procedure Minimum(a: Integer; b: Integer): Integer
-    begin
-        if a <= b then exit(a);
-        exit(b);
     end;
 
     local procedure SearchCustomers(Query: Text; MaxResults: Integer; var Results: JsonArray)
