@@ -2,6 +2,8 @@
 
 Press `/` anywhere in Business Central to open a fast, intelligent, Spotlight-style search overlay. Jump to customers, orders, and pages, run reports, trigger actions, or perform calculations and conversions.
 
+<img width="1116" height="768" alt="customer" src="https://github.com/user-attachments/assets/208d31bf-aebe-44d0-82bd-dcc2be7e951f" />
+
 ## What it does
 
 Business Central's built-in search is slow, takes you out of context, and is frustratingly strict, requiring exact matches, so even small differences like “&” vs “and” can break your search.
