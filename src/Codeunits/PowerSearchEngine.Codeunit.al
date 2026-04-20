@@ -753,72 +753,63 @@ codeunit 61552 "PowerSearch Engine"
         Vendor: Record Vendor;
         qLower: Text;
         EntityName: Text;
-        Prefix: Text;
     begin
         qLower := Query.ToLower().Trim();
 
         // ── Sales Orders ──────────────────────────────────────────────────
-        Prefix := 'new sales order for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+        if TryExtractEntity(qLower, 'new sales order for ', EntityName) or 
+           TryExtractEntity(qLower, 'new so for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesOrder:' + Customer."No.";
                 DisplayTitle := 'New Sales Order for ' + Customer.Name;
                 exit(true);
             end;
-        end;
-        Prefix := 'new so for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
-            if FindCustomerByName(EntityName, Customer) then begin
-                ActionId := 'NewSalesOrder:' + Customer."No.";
-                DisplayTitle := 'New Sales Order for ' + Customer.Name;
-                exit(true);
-            end;
-        end;
 
         // ── Sales Quotes ──────────────────────────────────────────────────
-        Prefix := 'new sales quote for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+        if TryExtractEntity(qLower, 'new sales quote for ', EntityName) or 
+           TryExtractEntity(qLower, 'new sq for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesQuote:' + Customer."No.";
                 DisplayTitle := 'New Sales Quote for ' + Customer.Name;
                 exit(true);
             end;
-        end;
 
         // ── Sales Invoices ────────────────────────────────────────────────
-        Prefix := 'new sales invoice for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+        if TryExtractEntity(qLower, 'new sales invoice for ', EntityName) or 
+           TryExtractEntity(qLower, 'new si for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesInvoice:' + Customer."No.";
                 DisplayTitle := 'New Sales Invoice for ' + Customer.Name;
                 exit(true);
             end;
-        end;
 
         // ── Purchase Orders ───────────────────────────────────────────────
-        Prefix := 'new purchase order for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+        if TryExtractEntity(qLower, 'new purchase order for ', EntityName) or 
+           TryExtractEntity(qLower, 'new po for ', EntityName) then
             if FindVendorByName(EntityName, Vendor) then begin
                 ActionId := 'NewPurchaseOrder:' + Vendor."No.";
                 DisplayTitle := 'New Purchase Order for ' + Vendor.Name;
                 exit(true);
             end;
-        end;
-        Prefix := 'new po for ';
-        if qLower.StartsWith(Prefix) then begin
-            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
-            if FindVendorByName(EntityName, Vendor) then begin
-                ActionId := 'NewPurchaseOrder:' + Vendor."No.";
-                DisplayTitle := 'New Purchase Order for ' + Vendor.Name;
-                exit(true);
-            end;
-        end;
 
+        // ── Purchase Invoices ─────────────────────────────────────────────
+        if TryExtractEntity(qLower, 'new purchase invoice for ', EntityName) or 
+           TryExtractEntity(qLower, 'new pi for ', EntityName) then
+            if FindVendorByName(EntityName, Vendor) then begin
+                ActionId := 'NewPurchaseInvoice:' + Vendor."No.";
+                DisplayTitle := 'New Purchase Invoice for ' + Vendor.Name;
+                exit(true);
+            end;
+
+        exit(false);
+    end;
+
+    local procedure TryExtractEntity(Query: Text; Prefix: Text; var EntityName: Text): Boolean
+    begin
+        if Query.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            exit(EntityName <> '');
+        end;
         exit(false);
     end;
 
@@ -852,11 +843,11 @@ codeunit 61552 "PowerSearch Engine"
             AddActionResult(ActionId, DisplayTitle, '', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Actions ──────────────────────────────────────────────────────────
-        AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddActionResult('NewSalesQuote', 'New Sales Quote', 'new sq create sq new quote create quote sales quote', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddActionResult('NewSalesInvoice', 'New Sales Invoice', 'new si create si new invoice create invoice sales invoice', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddActionResult('NewPurchaseInvoice', 'New Purchase Invoice', 'new pi create pi new purchase create purchase invoice create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order new so for new sales order for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase new po for new purchase order for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesQuote', 'New Sales Quote', 'new sq create sq new quote create quote sales quote new sq for new sales quote for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesInvoice', 'New Sales Invoice', 'new si create si new invoice create invoice sales invoice new si for new sales invoice for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewPurchaseInvoice', 'New Purchase Invoice', 'new pi create pi new purchase create purchase invoice create purchase new pi for new purchase invoice for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewCustomer', 'New Customer', 'new customer create customer add customer new client create client', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewVendor', 'New Vendor', 'new vendor create vendor add vendor new supplier create supplier', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewItem', 'New Item', 'new item create item add item new product create product', Query, MaxResults, TopResultJsons, TopScores, TopCount);
