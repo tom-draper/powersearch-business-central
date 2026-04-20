@@ -1,23 +1,16 @@
 # PowerSearch for Business Central
 
-Press `/` anywhere in Business Central to open a fast keyboard-driven search overlay. Find customers, vendors, items, orders, invoices, contacts, and more — without leaving whatever you're doing.
+Press `/` anywhere in Business Central to open a fast, intelligent, Spotlight-style search overlay. Jump to customers, orders, and pages, run reports, trigger actions, or perform calculations and conversions.
 
-![PowerSearch overlay](docs/screenshot.png)
+<img width="1116" height="768" alt="customer" src="https://github.com/user-attachments/assets/208d31bf-aebe-44d0-82bd-dcc2be7e951f" />
 
 ## What it does
 
-The standard BC search is slow and requires a trip to a separate page. PowerSearch puts a Spotlight-style search box one keypress away. Results appear as you type, grouped by type, with the most relevant match pre-selected so you can just press Enter to navigate straight there.
+Business Central's built-in search is slow, takes you out of context, and is frustratingly strict, requiring exact matches, so even small differences like “&” vs “and” can break your search.
 
-**Keyboard shortcuts**
+PowerSearch puts a powerful, intelligent search box one keypress away. Results appear instantly as you type, grouped by type, with the most relevant match pre-selected so you can press Enter to jump straight there. It also adds quick actions for creating records, running reports, and performing calculations and conversions.
 
-| Key | Action |
-|-----|--------|
-| `/` or `Ctrl+/` | Open search |
-| `↑` / `↓` | Move through results |
-| `Enter` | Open selected result |
-| `Esc` | Close |
-
-## What you can search
+### Search
 
 - Customers, vendors, items, contacts
 - Sales orders, purchase orders
@@ -26,35 +19,30 @@ The standard BC search is slow and requires a trip to a separate page. PowerSear
 - Transfer orders
 - G/L accounts, bank accounts
 - Projects / jobs, employees, fixed assets, resources
+
+### Actions
+
 - Reports (Aged Accounts Receivable, Trial Balance, etc.)
-- BC pages — jump straight to any list or setup page
-- Quick actions — create a new sales order, customer, item, etc. without navigating first
-- Calculator — type `=250*1.2` and get the answer inline
+- Quick actions - create a new sales order, customer, item, etc. without navigating first
+- Calculator - type `250 * 1.2` and get the answer inline
+- Currency conversion - type `2500 EUR to USD` and get the answer inline using the latest exchange rates from the currency table
 - Current date and time
+
+<img width="1116" height="768" alt="item" src="https://github.com/user-attachments/assets/530ff69a-63a2-4876-930a-d386b3eb6526" />
+<br>
+<img width="1116" height="768" alt="currency" src="https://github.com/user-attachments/assets/e60a55e0-e6b2-4700-aa26-dd36808813d4" />
+<br>
+<img width="1116" height="768" alt="power" src="https://github.com/user-attachments/assets/e30cedfc-2ecf-462b-bc6b-46e74c3b0465" />
 
 ## Setup
 
-After installing the extension, search for **PowerSearch Setup** (or find it under Administration). From there you can toggle which entity types are included in results and set the maximum number of results returned per type.
+After installing the extension, search for PowerSearch Setup (or find it under Administration). From there you can toggle which entity types are included in results and set the maximum number of results returned per type.
 
-## Architecture
+## Limitations
 
-The extension is a BC ControlAddin — a 1×1 px invisible iframe embedded in each role center. The iframe runs JavaScript that injects a fixed-position overlay into the BC shell document. This means the search UI sits outside the BC page frame, so it works the same way on every page without needing a page extension on each one.
+This extension uses platform workarounds within Business Central to make the search available on almost every page. It does this by embedding a lightweight component into each page to attach the search functionality. Some page types, such as report pages, do not support this approach due to platform limitations.
 
-When you type a query, JavaScript debounces the input and fires an AL event. The AL search engine filters records across the enabled entity types, scores them by relevance, and sends results back as JSON. Results are cached client-side so repeated queries are instant.
-
-**Key files**
-
-```
-src/
-  ControlAddins/PowerSearch.ControlAddin.al   — addin definition (events + procedures)
-  Pages/PowerSearchPart.Page.al               — the 1×1 px part that hosts the addin
-  Pages/PowerSearchSetup.Page.al              — admin setup page
-  Codeunits/PowerSearchEngine.Codeunit.al     — search logic and scoring
-  Codeunits/PowerSearchRecentSearches.al      — IsolatedStorage-backed recent searches
-  PageExtensions/RoleCenterExt.PageExt.al     — embeds the part into built-in role centers
-  PageExtensions/*.PageExt.al                 — adds the search addin to individual pages
-  js/powerSearch.js                           — all client-side logic
-```
+In order for the search to launch on the home page, within the home page content the PowerSearch embedded component must be placed towards the top of the page ensure it is rendered. By default, we use the `addfirst(rolecenter)`. It can be removed or lowered with personalisation, but this may affect the reliability of the search hotkey.
 
 ## Adding role centers
 
@@ -75,6 +63,10 @@ pageextension 61563 "PS My Custom RC" extends "My Custom Role Center"
     }
 }
 ```
+
+## Contributions
+
+If you find and issues or have feedback, consider opening an issue or creating a pull request. 
 
 ## Development
 
