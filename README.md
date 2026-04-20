@@ -64,6 +64,10 @@ pageextension 61563 "PS My Custom RC" extends "My Custom Role Center"
 }
 ```
 
+## Contributions
+
+If you find and issues or have feedback, consider opening an issue or creating a pull request. 
+
 ## Development
 
 Built with AL (Business Central extension language) and vanilla JavaScript — no npm, no bundler.
