@@ -756,8 +756,10 @@ codeunit 61552 "PowerSearch Engine"
         qLower := Query.ToLower().Trim();
 
         // ── Sales Orders ──────────────────────────────────────────────────
-        if TryExtractEntity(qLower, 'new sales order for ', EntityName) or 
-           TryExtractEntity(qLower, 'new so for ', EntityName) then
+        if TryExtractEntity(qLower, 'new sales order for ', EntityName) or
+           TryExtractEntity(qLower, 'new so for ', EntityName) or
+           TryExtractEntity(qLower, 'sales order for ', EntityName) or
+           TryExtractEntity(qLower, 'so for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesOrder:' + Customer."No.";
                 DisplayTitle := 'New Sales Order for ' + Customer.Name;
@@ -839,10 +841,10 @@ codeunit 61552 "PowerSearch Engine"
     begin
         // ── Parameterised Actions ────────────────────────────────────────────
         if TryParseParameterizedAction(Query, ActionId, DisplayTitle) then
-            AddActionResult(ActionId, DisplayTitle, '', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+            AddParsedActionResult(ActionId, DisplayTitle, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Actions ──────────────────────────────────────────────────────────
-        AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order new so for new sales order for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order new so for new sales order for so for sales order for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase new po for new purchase order for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewSalesQuote', 'New Sales Quote', 'new sq create sq new quote create quote sales quote new sq for new sales quote for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewSalesInvoice', 'New Sales Invoice', 'new si create si new invoice create invoice sales invoice new si for new sales invoice for', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -1608,6 +1610,22 @@ codeunit 61552 "PowerSearch Engine"
         Obj.Add('subtitle', 'Create');
 
         AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, Score);
+    end;
+
+    local procedure AddParsedActionResult(ActionId: Text; Title: Text; MaxResults: Integer; var TopResultJsons: array[25] of Text; var TopScores: array[25] of Integer; var TopCount: Integer)
+    var
+        Obj: JsonObject;
+    begin
+        Clear(Obj);
+        Obj.Add('type', 'Action');
+        Obj.Add('id', ActionId);
+        Obj.Add('title', Title);
+        Obj.Add('subtitle', 'Create');
+
+        // A parameterized action has already been explicitly recognized, so
+        // emit it directly at the top instead of re-running text matching
+        // against the expanded display title.
+        AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, 110);
     end;
 
     local procedure BuildLocationSubtitle(City: Text; CountryCode: Text): Text

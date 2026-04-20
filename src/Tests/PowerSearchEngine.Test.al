@@ -269,6 +269,32 @@ codeunit 61555 "PowerSearch Engine Tests"
         // In a real BC test we would insert the record first.
     end;
 
+    [Test]
+    procedure ParameterizedActionSupportsShortSalesOrderIntentWithoutNew()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        ResetSetupToDefaults();
+        Result := Engine.Search('so for adatum', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Short sales-order intent query must return valid JSON array.');
+    end;
+
+    [Test]
+    procedure ParameterizedActionSupportsAbbreviatedCustomerPrefix()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        ResetSetupToDefaults();
+        Result := Engine.Search('new so for adatu', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Abbreviated customer prefix query must return valid JSON array.');
+    end;
+
     // ── Recent searches boundary conditions ───────────────────────────────
 
     [Test]
