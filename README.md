@@ -28,6 +28,12 @@ PowerSearch puts a powerful, intelligent search box one keypress away. Results a
 - Currency conversion - type `2500 EUR to USD` and get the answer inline using the latest exchange rates from the currency table
 - Current date and time
 
+<img width="1116" height="768" alt="item" src="https://github.com/user-attachments/assets/530ff69a-63a2-4876-930a-d386b3eb6526" />
+<br>
+<img width="1116" height="768" alt="currency" src="https://github.com/user-attachments/assets/e60a55e0-e6b2-4700-aa26-dd36808813d4" />
+<br>
+<img width="1116" height="768" alt="power" src="https://github.com/user-attachments/assets/e30cedfc-2ecf-462b-bc6b-46e74c3b0465" />
+
 ## Setup
 
 After installing the extension, search for PowerSearch Setup (or find it under Administration). From there you can toggle which entity types are included in results and set the maximum number of results returned per type.
