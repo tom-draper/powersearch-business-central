@@ -747,13 +747,110 @@ codeunit 61552 "PowerSearch Engine"
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
 
+    local procedure TryParseParameterizedAction(Query: Text; var ActionId: Text; var DisplayTitle: Text): Boolean
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        qLower: Text;
+        EntityName: Text;
+        Prefix: Text;
+    begin
+        qLower := Query.ToLower().Trim();
+
+        // ── Sales Orders ──────────────────────────────────────────────────
+        Prefix := 'new sales order for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindCustomerByName(EntityName, Customer) then begin
+                ActionId := 'NewSalesOrder:' + Customer."No.";
+                DisplayTitle := 'New Sales Order for ' + Customer.Name;
+                exit(true);
+            end;
+        end;
+        Prefix := 'new so for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindCustomerByName(EntityName, Customer) then begin
+                ActionId := 'NewSalesOrder:' + Customer."No.";
+                DisplayTitle := 'New Sales Order for ' + Customer.Name;
+                exit(true);
+            end;
+        end;
+
+        // ── Sales Quotes ──────────────────────────────────────────────────
+        Prefix := 'new sales quote for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindCustomerByName(EntityName, Customer) then begin
+                ActionId := 'NewSalesQuote:' + Customer."No.";
+                DisplayTitle := 'New Sales Quote for ' + Customer.Name;
+                exit(true);
+            end;
+        end;
+
+        // ── Sales Invoices ────────────────────────────────────────────────
+        Prefix := 'new sales invoice for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindCustomerByName(EntityName, Customer) then begin
+                ActionId := 'NewSalesInvoice:' + Customer."No.";
+                DisplayTitle := 'New Sales Invoice for ' + Customer.Name;
+                exit(true);
+            end;
+        end;
+
+        // ── Purchase Orders ───────────────────────────────────────────────
+        Prefix := 'new purchase order for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindVendorByName(EntityName, Vendor) then begin
+                ActionId := 'NewPurchaseOrder:' + Vendor."No.";
+                DisplayTitle := 'New Purchase Order for ' + Vendor.Name;
+                exit(true);
+            end;
+        end;
+        Prefix := 'new po for ';
+        if qLower.StartsWith(Prefix) then begin
+            EntityName := Query.Substring(StrLen(Prefix) + 1).Trim();
+            if FindVendorByName(EntityName, Vendor) then begin
+                ActionId := 'NewPurchaseOrder:' + Vendor."No.";
+                DisplayTitle := 'New Purchase Order for ' + Vendor.Name;
+                exit(true);
+            end;
+        end;
+
+        exit(false);
+    end;
+
+    local procedure FindCustomerByName(NameQuery: Text; var Customer: Record Customer): Boolean
+    begin
+        if NameQuery = '' then exit(false);
+        Customer.SetLoadFields("No.", Name);
+        Customer.SetFilter(Name, '@*' + NameQuery + '*');
+        exit(Customer.FindFirst());
+    end;
+
+    local procedure FindVendorByName(NameQuery: Text; var Vendor: Record Vendor): Boolean
+    begin
+        if NameQuery = '' then exit(false);
+        Vendor.SetLoadFields("No.", Name);
+        Vendor.SetFilter(Name, '@*' + NameQuery + '*');
+        exit(Vendor.FindFirst());
+    end;
+
     local procedure SearchNavigation(Query: Text; MaxResults: Integer; var Results: JsonArray)
     var
         TopResultJsons: array[25] of Text;
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        ActionId: Text;
+        DisplayTitle: Text;
     begin
+        // ── Parameterised Actions ────────────────────────────────────────────
+        if TryParseParameterizedAction(Query, ActionId, DisplayTitle) then
+            AddActionResult(ActionId, DisplayTitle, '', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
         // ── Actions ──────────────────────────────────────────────────────────
         AddActionResult('NewSalesOrder', 'New Sales Order', 'new so create so new order create order create sales order', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddActionResult('NewPurchaseOrder', 'New Purchase Order', 'new po create po new purchase create purchase order create purchase', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -1622,6 +1719,7 @@ codeunit 61552 "PowerSearch Engine"
         TargetTokens: List of [Text];
         SearchFromIdx: Integer;
         i: Integer;
+        found: Boolean;
     begin
         TargetTokens := NormalizeSearchText(Target).Split(' ');
         Remaining := Query;
@@ -1643,9 +1741,6 @@ codeunit 61552 "PowerSearch Engine"
 
         exit(true);
     end;
-
-    var
-        found: Boolean;
 
     local procedure IsTokenMatch(Target: Text; Token: Text): Boolean
     var

@@ -93,6 +93,8 @@ page 61550 "PS Part"
         ProductionOrder: Record "Production Order";
         NavPageId: Integer;
         ReportId: Integer;
+        ActionParam: Text;
+        BaseActionId: Text;
     begin
         case RecordType of
             'Calculator':
@@ -101,90 +103,109 @@ page 61550 "PS Part"
                 if Evaluate(ReportId, RecordId) then
                     Report.RunModal(ReportId);
             'Action':
-                case RecordId of
-                    'NewSalesOrder':
-                        begin
-                            SalesHeader.Init();
-                            SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
-                            SalesHeader.Insert(true);
-                            Page.Run(Page::"Sales Order", SalesHeader);
-                        end;
-                    'NewPurchaseOrder':
-                        begin
-                            PurchaseHeader.Init();
-                            PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
-                            PurchaseHeader.Insert(true);
-                            Page.Run(Page::"Purchase Order", PurchaseHeader);
-                        end;
-                    'NewSalesQuote':
-                        begin
-                            SalesHeader.Init();
-                            SalesHeader."Document Type" := SalesHeader."Document Type"::Quote;
-                            SalesHeader.Insert(true);
-                            Page.Run(Page::"Sales Quote", SalesHeader);
-                        end;
-                    'NewSalesInvoice':
-                        begin
-                            SalesHeader.Init();
-                            SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
-                            SalesHeader.Insert(true);
-                            Page.Run(Page::"Sales Invoice", SalesHeader);
-                        end;
-                    'NewPurchaseInvoice':
-                        begin
-                            PurchaseHeader.Init();
-                            PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
-                            PurchaseHeader.Insert(true);
-                            Page.Run(Page::"Purchase Invoice", PurchaseHeader);
-                        end;
-                    'NewCustomer':
-                        begin
-                            Customer.Init();
-                            Customer.Insert(true);
-                            Page.Run(Page::"Customer Card", Customer);
-                        end;
-                    'NewVendor':
-                        begin
-                            Vendor.Init();
-                            Vendor.Insert(true);
-                            Page.Run(Page::"Vendor Card", Vendor);
-                        end;
-                    'NewItem':
-                        begin
-                            Item.Init();
-                            Item.Insert(true);
-                            Page.Run(Page::"Item Card", Item);
-                        end;
-                    'NewContact':
-                        begin
-                            Contact.Init();
-                            Contact.Insert(true);
-                            Page.Run(Page::"Contact Card", Contact);
-                        end;
-                    'NewTransferOrder':
-                        begin
-                            TransferHeader.Init();
-                            TransferHeader.Insert(true);
-                            Page.Run(Page::"Transfer Order", TransferHeader);
-                        end;
-                    'NewProductionOrder':
-                        begin
-                            ProductionOrder.Init();
-                            ProductionOrder.Status := ProductionOrder.Status::Released;
-                            ProductionOrder.Insert(true);
-                            Page.Run(Page::"Released Production Order", ProductionOrder);
-                        end;
-                    'NewJob':
-                        begin
-                            Job.Init();
-                            Job.Insert(true);
-                            Page.Run(Page::"Job Card", Job);
-                        end;
+                begin
+                    BaseActionId := RecordId;
+                    if RecordId.Contains(':') then begin
+                        ActionParam := RecordId.Substring(RecordId.IndexOf(':') + 1);
+                        BaseActionId := RecordId.Substring(1, RecordId.IndexOf(':') - 1);
+                    end;
+
+                    case BaseActionId of
+                        'NewSalesOrder':
+                            begin
+                                SalesHeader.Init();
+                                SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
+                                if ActionParam <> '' then
+                                    SalesHeader.Validate("Sell-to Customer No.", ActionParam);
+                                SalesHeader.Insert(true);
+                                Page.Run(Page::"Sales Order", SalesHeader);
+                            end;
+                        'NewPurchaseOrder':
+                            begin
+                                PurchaseHeader.Init();
+                                PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+                                if ActionParam <> '' then
+                                    PurchaseHeader.Validate("Buy-from Vendor No.", ActionParam);
+                                PurchaseHeader.Insert(true);
+                                Page.Run(Page::"Purchase Order", PurchaseHeader);
+                            end;
+                        'NewSalesQuote':
+                            begin
+                                SalesHeader.Init();
+                                SalesHeader."Document Type" := SalesHeader."Document Type"::Quote;
+                                if ActionParam <> '' then
+                                    SalesHeader.Validate("Sell-to Customer No.", ActionParam);
+                                SalesHeader.Insert(true);
+                                Page.Run(Page::"Sales Quote", SalesHeader);
+                            end;
+                        'NewSalesInvoice':
+                            begin
+                                SalesHeader.Init();
+                                SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+                                if ActionParam <> '' then
+                                    SalesHeader.Validate("Sell-to Customer No.", ActionParam);
+                                SalesHeader.Insert(true);
+                                Page.Run(Page::"Sales Invoice", SalesHeader);
+                            end;
+                        'NewPurchaseInvoice':
+                            begin
+                                PurchaseHeader.Init();
+                                PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+                                if ActionParam <> '' then
+                                    PurchaseHeader.Validate("Buy-from Vendor No.", ActionParam);
+                                PurchaseHeader.Insert(true);
+                                Page.Run(Page::"Purchase Invoice", PurchaseHeader);
+                            end;
+                        'NewCustomer':
+                            begin
+                                Customer.Init();
+                                Customer.Insert(true);
+                                Page.Run(Page::"Customer Card", Customer);
+                            end;
+                        'NewVendor':
+                            begin
+                                Vendor.Init();
+                                Vendor.Insert(true);
+                                Page.Run(Page::"Vendor Card", Vendor);
+                            end;
+                        'NewItem':
+                            begin
+                                Item.Init();
+                                Item.Insert(true);
+                                Page.Run(Page::"Item Card", Item);
+                            end;
+                        'NewContact':
+                            begin
+                                Contact.Init();
+                                Contact.Insert(true);
+                                Page.Run(Page::"Contact Card", Contact);
+                            end;
+                        'NewTransferOrder':
+                            begin
+                                TransferHeader.Init();
+                                TransferHeader.Insert(true);
+                                Page.Run(Page::"Transfer Order", TransferHeader);
+                            end;
+                        'NewProductionOrder':
+                            begin
+                                ProductionOrder.Init();
+                                ProductionOrder.Status := ProductionOrder.Status::Released;
+                                ProductionOrder.Insert(true);
+                                Page.Run(Page::"Released Production Order", ProductionOrder);
+                            end;
+                        'NewJob':
+                            begin
+                                Job.Init();
+                                Job.Insert(true);
+                                Page.Run(Page::"Job Card", Job);
+                            end;
+                    end;
                 end;
 
             'Navigation':
                 if Evaluate(NavPageId, RecordId) then
                     Page.Run(NavPageId);
+
             'Customer':
                 if Customer.Get(RecordId) then
                     Page.Run(Page::"Customer Card", Customer);
