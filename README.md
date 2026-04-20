@@ -1,14 +1,14 @@
 # PowerSearch for Business Central
 
-Press / anywhere in Business Central to open a fast, intelligent, Spotlight-style search overlay. Jump to customers, orders, and pages, run reports, trigger actions, or perform calculations and conversions.
+Press `/` anywhere in Business Central to open a fast, intelligent, Spotlight-style search overlay. Jump to customers, orders, and pages, run reports, trigger actions, or perform calculations and conversions.
 
 ## What it does
 
 Business Central's built-in search is slow, takes you out of context, and is frustratingly strict, requiring exact matches, so even small differences like “&” vs “and” can break your search.
 
-PowerSearch puts a powerful search box one keypress away. Results appear instantly as you type, grouped by type, with the most relevant match pre-selected so you can press Enter to jump straight there. It also adds quick actions for creating records, running reports, and performing calculations and conversions.
+PowerSearch puts a powerful, intelligent search box one keypress away. Results appear instantly as you type, grouped by type, with the most relevant match pre-selected so you can press Enter to jump straight there. It also adds quick actions for creating records, running reports, and performing calculations and conversions.
 
-## What you can search
+### Search
 
 - Customers, vendors, items, contacts
 - Sales orders, purchase orders
@@ -18,7 +18,8 @@ PowerSearch puts a powerful search box one keypress away. Results appear instant
 - G/L accounts, bank accounts
 - Projects / jobs, employees, fixed assets, resources
 
-## What you can do
+### Actions
+
 - Reports (Aged Accounts Receivable, Trial Balance, etc.)
 - Quick actions - create a new sales order, customer, item, etc. without navigating first
 - Calculator - type `250 * 1.2` and get the answer inline
@@ -28,6 +29,12 @@ PowerSearch puts a powerful search box one keypress away. Results appear instant
 ## Setup
 
 After installing the extension, search for PowerSearch Setup (or find it under Administration). From there you can toggle which entity types are included in results and set the maximum number of results returned per type.
+
+## Limitations
+
+This extension uses platform workarounds within Business Central to make the search available on almost every page. It does this by embedding a lightweight component into each page to attach the search functionality. Some page types, such as report pages, do not support this approach due to platform limitations.
+
+In order for the search to launch on the home page, within the home page content the PowerSearch embedded component must be placed towards the top of the page ensure it is rendered. By default, we use the `addfirst(rolecenter)`. It can be removed or lowered with personalisation, but this may affect the reliability of the search hotkey.
 
 ## Adding role centers
 
