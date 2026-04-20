@@ -191,33 +191,50 @@ codeunit 61552 "PowerSearch Engine"
     /// Reads the setup record, falling back to all-enabled defaults if absent.
     /// Does NOT write to the database — use Setup page to create the record.
     local procedure TryGetSetup(var Setup: Record "PowerSearch Setup")
+    var
+        SessionState: Codeunit "PowerSearch Session State";
     begin
-        if Setup.Get('') then
+        if SessionState.TryGetCachedSetup(Setup) then
             exit;
 
-        Setup.Init();
-        Setup."Max Results Per Type" := 5;
-        Setup."Search Customers" := true;
-        Setup."Search Vendors" := true;
-        Setup."Search Items" := true;
-        Setup."Search Sales Orders" := true;
-        Setup."Search Purchase Orders" := true;
-        Setup."Search G/L Accounts" := true;
-        Setup."Search Contacts" := true;
-        Setup."Search Sales Invoices" := true;
-        Setup."Search Purchase Invoices" := true;
-        Setup."Search Bank Accounts" := true;
-        Setup."Search Jobs" := true;
-        Setup."Search Employees" := true;
-        Setup."Search Fixed Assets" := true;
-        Setup."Search Resources" := true;
-        Setup."Search Reports" := true;
-        Setup."Search Posted Sales Cr. Memos" := true;
-        Setup."Search Posted Sales Shipments" := true;
-        Setup."Search Posted Purch. Receipts" := true;
-        Setup."Search Posted Purch. Cr. Memos" := true;
-        Setup."Search Transfer Orders" := true;
-        Setup."Search Navigation" := true;
+        if Setup.Get('') then
+            SessionState.CacheSetup(Setup)
+        else begin
+            Setup.Init();
+            Setup."Max Results Per Type" := 5;
+            Setup."Search Customers" := true;
+            Setup."Search Vendors" := true;
+            Setup."Search Items" := true;
+            Setup."Search Sales Orders" := true;
+            Setup."Search Purchase Orders" := true;
+            Setup."Search G/L Accounts" := true;
+            Setup."Search Contacts" := true;
+            Setup."Search Sales Invoices" := true;
+            Setup."Search Purchase Invoices" := true;
+            Setup."Search Bank Accounts" := true;
+            Setup."Search Jobs" := true;
+            Setup."Search Employees" := true;
+            Setup."Search Fixed Assets" := true;
+            Setup."Search Resources" := true;
+            Setup."Search Reports" := true;
+            Setup."Search Posted Sales Cr. Memos" := true;
+            Setup."Search Posted Sales Shipments" := true;
+            Setup."Search Posted Purch. Receipts" := true;
+            Setup."Search Posted Purch. Cr. Memos" := true;
+            Setup."Search Transfer Orders" := true;
+            Setup."Search Navigation" := true;
+        end;
+
+        SessionState.CacheSetup(Setup);
+    end;
+
+    local procedure GetEntityScanLimit(Query: Text): Integer
+    begin
+        if StrLen(Query) <= 2 then
+            exit(120);
+        if StrLen(Query) <= 4 then
+            exit(250);
+        exit(500);
     end;
 
     /// Score a result for relevance ranking (higher = more relevant).
@@ -297,7 +314,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Customer.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Customer.City, Customer."Country/Region Code"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Customer."No.", Customer.Name, Query));
-            until (Customer.Next() = 0) or (i >= 500);
+            until (Customer.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -333,7 +350,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Vendor.Name);
                 Obj.Add('subtitle', BuildLocationSubtitle(Vendor.City, Vendor."Country/Region Code"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Vendor."No.", Vendor.Name, Query));
-            until (Vendor.Next() = 0) or (i >= 500);
+            until (Vendor.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -369,7 +386,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Item.Description);
                 Obj.Add('subtitle', Item."No." + ' · ' + Format(Item."Base Unit of Measure"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Item."No.", Item.Description, Query));
-            until (Item.Next() = 0) or (i >= 500);
+            until (Item.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -405,7 +422,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Contact.Name);
                 Obj.Add('subtitle', BuildContactSubtitle(Contact."Company Name", Contact."Phone No."));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Contact."No.", Contact.Name, Query));
-            until (Contact.Next() = 0) or (i >= 500);
+            until (Contact.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -441,7 +458,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'SO ' + SalesHeader."No.");
                 Obj.Add('subtitle', SalesHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesHeader."No.", SalesHeader."Sell-to Customer Name", Query));
-            until (SalesHeader.Next() = 0) or (i >= 500);
+            until (SalesHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -477,7 +494,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'PO ' + PurchaseHeader."No.");
                 Obj.Add('subtitle', PurchaseHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchaseHeader."No.", PurchaseHeader."Buy-from Vendor Name", Query));
-            until (PurchaseHeader.Next() = 0) or (i >= 500);
+            until (PurchaseHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -512,7 +529,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'SI ' + SalesInvHeader."No.");
                 Obj.Add('subtitle', SalesInvHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesInvHeader."No.", SalesInvHeader."Sell-to Customer Name", Query));
-            until (SalesInvHeader.Next() = 0) or (i >= 500);
+            until (SalesInvHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -546,7 +563,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'PI ' + PurchInvHeader."No.");
                 Obj.Add('subtitle', PurchInvHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchInvHeader."No.", PurchInvHeader."Buy-from Vendor Name", Query));
-            until (PurchInvHeader.Next() = 0) or (i >= 500);
+            until (PurchInvHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -580,7 +597,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', GLAccount.Name);
                 Obj.Add('subtitle', GLAccount."No." + ' · ' + Format(GLAccount."Account Type"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(GLAccount."No.", GLAccount.Name, Query));
-            until (GLAccount.Next() = 0) or (i >= 500);
+            until (GLAccount.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -615,7 +632,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', BankAccount.Name);
                 Obj.Add('subtitle', BankAccount."Bank Account No.");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(BankAccount."No.", BankAccount.Name, Query));
-            until (BankAccount.Next() = 0) or (i >= 500);
+            until (BankAccount.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -650,7 +667,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Job.Description);
                 Obj.Add('subtitle', BuildJobSubtitle(Job."No.", Job."Bill-to Name"));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Job."No.", Job.Description, Query));
-            until (Job.Next() = 0) or (i >= 500);
+            until (Job.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -688,7 +705,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', DisplayName);
                 Obj.Add('subtitle', Employee."Job Title");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Employee."No.", DisplayName, Query));
-            until (Employee.Next() = 0) or (i >= 500);
+            until (Employee.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -723,7 +740,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', FA.Description);
                 Obj.Add('subtitle', BuildFASubtitle(FA));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(FA."No.", FA.Description, Query));
-            until (FA.Next() = 0) or (i >= 500);
+            until (FA.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -770,7 +787,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', Resource.Name);
                 Obj.Add('subtitle', Resource."No." + ' · ' + Format(Resource.Type));
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(Resource."No.", Resource.Name, Query));
-            until (Resource.Next() = 0) or (i >= 500);
+            until (Resource.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1184,7 +1201,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'SCM ' + SalesCrMemoHeader."No.");
                 Obj.Add('subtitle', SalesCrMemoHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesCrMemoHeader."No.", SalesCrMemoHeader."Sell-to Customer Name", Query));
-            until (SalesCrMemoHeader.Next() = 0) or (i >= 500);
+            until (SalesCrMemoHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1219,7 +1236,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'SS ' + SalesShipmentHeader."No.");
                 Obj.Add('subtitle', SalesShipmentHeader."Sell-to Customer Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(SalesShipmentHeader."No.", SalesShipmentHeader."Sell-to Customer Name", Query));
-            until (SalesShipmentHeader.Next() = 0) or (i >= 500);
+            until (SalesShipmentHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1254,7 +1271,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'PR ' + PurchRcptHeader."No.");
                 Obj.Add('subtitle', PurchRcptHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchRcptHeader."No.", PurchRcptHeader."Buy-from Vendor Name", Query));
-            until (PurchRcptHeader.Next() = 0) or (i >= 500);
+            until (PurchRcptHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1289,7 +1306,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'PCM ' + PurchCrMemoHeader."No.");
                 Obj.Add('subtitle', PurchCrMemoHeader."Buy-from Vendor Name");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(PurchCrMemoHeader."No.", PurchCrMemoHeader."Buy-from Vendor Name", Query));
-            until (PurchCrMemoHeader.Next() = 0) or (i >= 500);
+            until (PurchCrMemoHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
@@ -1324,7 +1341,7 @@ codeunit 61552 "PowerSearch Engine"
                 Obj.Add('title', 'TO ' + TransferHeader."No.");
                 Obj.Add('subtitle', TransferHeader."Transfer-from Code" + ' -> ' + TransferHeader."Transfer-to Code");
                 AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, CalcScore(TransferHeader."No.", '', Query));
-            until (TransferHeader.Next() = 0) or (i >= 500);
+            until (TransferHeader.Next() = 0) or (i >= GetEntityScanLimit(Query));
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;

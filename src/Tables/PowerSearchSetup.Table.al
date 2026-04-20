@@ -132,6 +132,20 @@ table 61581 "PowerSearch Setup"
         key(PK; "Primary Key") { Clustered = true; }
     }
 
+    trigger OnInsert()
+    var
+        SessionState: Codeunit "PowerSearch Session State";
+    begin
+        SessionState.ClearSetupCache();
+    end;
+
+    trigger OnModify()
+    var
+        SessionState: Codeunit "PowerSearch Session State";
+    begin
+        SessionState.ClearSetupCache();
+    end;
+
     /// Returns the singleton setup record. Creates it with defaults if absent.
     procedure GetOrCreate(): Record "PowerSearch Setup"
     var

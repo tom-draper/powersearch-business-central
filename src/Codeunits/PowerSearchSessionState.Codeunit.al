@@ -11,6 +11,8 @@ codeunit 61556 "PowerSearch Session State"
 
     var
         RecentSearchesLoaded: Boolean;
+        SetupLoaded: Boolean;
+        CachedSetup: Record "PowerSearch Setup";
 
     procedure IsRecentSearchesLoaded(): Boolean
     begin
@@ -20,5 +22,26 @@ codeunit 61556 "PowerSearch Session State"
     procedure MarkRecentSearchesLoaded()
     begin
         RecentSearchesLoaded := true;
+    end;
+
+    procedure TryGetCachedSetup(var Setup: Record "PowerSearch Setup"): Boolean
+    begin
+        if not SetupLoaded then
+            exit(false);
+
+        Setup := CachedSetup;
+        exit(true);
+    end;
+
+    procedure CacheSetup(Setup: Record "PowerSearch Setup")
+    begin
+        CachedSetup := Setup;
+        SetupLoaded := true;
+    end;
+
+    procedure ClearSetupCache()
+    begin
+        Clear(CachedSetup);
+        SetupLoaded := false;
     end;
 }
