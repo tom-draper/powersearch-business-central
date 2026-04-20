@@ -164,6 +164,20 @@ codeunit 61555 "PowerSearch Engine Tests"
     end;
 
     [Test]
+    procedure TwoCharQuerySkipsReportSearches()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        SetReportsOnlySetup(5);
+        Result := Engine.Search('ag', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Two-character report query must return valid JSON array. Got: %1', Result);
+        AssertEqual('0', Format(CountResultsByType(ResultArray, 'Report')), 'Two-character queries should skip broad report search');
+    end;
+
+    [Test]
     procedure CalculatorQueryReturnsResult()
     var
         Engine: Codeunit "PowerSearch Engine";

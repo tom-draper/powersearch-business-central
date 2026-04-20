@@ -103,6 +103,9 @@ codeunit 61552 "PowerSearch Engine"
         ResultArray: JsonArray;
         ResultText: Text;
         IsCurrencyConversion: Boolean;
+        ActionId: Text;
+        DisplayTitle: Text;
+        IsShortQuery: Boolean;
     begin
         if StrLen(Query) < 2 then
             exit('[]');
@@ -116,8 +119,19 @@ codeunit 61552 "PowerSearch Engine"
         if MaxPerType > 25 then
             MaxPerType := 25;
 
+        IsShortQuery := StrLen(Query) <= 2;
+
+        // Parameterized create-intent queries are explicit enough that we can
+        // return immediately instead of paying for the full global search fan-out.
+        if Setup."Search Navigation" and TryParseParameterizedAction(Query, ActionId, DisplayTitle) then begin
+            AddStandaloneParsedActionResult(ActionId, DisplayTitle, ResultArray);
+            ResultArray.WriteTo(ResultText);
+            Telemetry.LogSearch(StrLen(Query), ResultArray.Count());
+            exit(ResultText);
+        end;
+
         if Setup."Search Navigation" then SearchNavigation(Query, MaxPerType, ResultArray);
-        if Setup."Search Reports" then SearchReports(Query, MaxPerType, ResultArray);
+        if Setup."Search Reports" and (not IsShortQuery) then SearchReports(Query, MaxPerType, ResultArray);
         TryGetCalculator(Query, ResultArray);
 
         // Currency conversion is checked before record searches so we can skip
@@ -131,25 +145,29 @@ codeunit 61552 "PowerSearch Engine"
             // and produce "Did not expect '='" errors when embedded in @*...*  patterns.
             Query := SanitizeQueryForFilter(Query);
 
-            if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
-            if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
-            if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
-            if Setup."Search Contacts" then SearchContacts(Query, MaxPerType, ResultArray);
-            if Setup."Search Sales Orders" then SearchSalesOrders(Query, MaxPerType, ResultArray);
-            if Setup."Search Purchase Orders" then SearchPurchaseOrders(Query, MaxPerType, ResultArray);
-            if Setup."Search Sales Invoices" then SearchSalesInvoices(Query, MaxPerType, ResultArray);
-            if Setup."Search Purchase Invoices" then SearchPurchaseInvoices(Query, MaxPerType, ResultArray);
-            if Setup."Search Posted Sales Cr. Memos" then SearchPostedSalesCreditMemos(Query, MaxPerType, ResultArray);
-            if Setup."Search Posted Sales Shipments" then SearchPostedSalesShipments(Query, MaxPerType, ResultArray);
-            if Setup."Search Posted Purch. Receipts" then SearchPostedPurchaseReceipts(Query, MaxPerType, ResultArray);
-            if Setup."Search Posted Purch. Cr. Memos" then SearchPostedPurchaseCreditMemos(Query, MaxPerType, ResultArray);
-            if Setup."Search Transfer Orders" then SearchTransferOrders(Query, MaxPerType, ResultArray);
-            if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
-            if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
-            if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
-            if Setup."Search Employees" then SearchEmployees(Query, MaxPerType, ResultArray);
-            if Setup."Search Fixed Assets" then SearchFixedAssets(Query, MaxPerType, ResultArray);
-            if Setup."Search Resources" then SearchResources(Query, MaxPerType, ResultArray);
+            if IsShortQuery then
+                SearchShortQueryRecords(Query, MaxPerType, Setup, ResultArray)
+            else begin
+                if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
+                if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
+                if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
+                if Setup."Search Contacts" then SearchContacts(Query, MaxPerType, ResultArray);
+                if Setup."Search Sales Orders" then SearchSalesOrders(Query, MaxPerType, ResultArray);
+                if Setup."Search Purchase Orders" then SearchPurchaseOrders(Query, MaxPerType, ResultArray);
+                if Setup."Search Sales Invoices" then SearchSalesInvoices(Query, MaxPerType, ResultArray);
+                if Setup."Search Purchase Invoices" then SearchPurchaseInvoices(Query, MaxPerType, ResultArray);
+                if Setup."Search Posted Sales Cr. Memos" then SearchPostedSalesCreditMemos(Query, MaxPerType, ResultArray);
+                if Setup."Search Posted Sales Shipments" then SearchPostedSalesShipments(Query, MaxPerType, ResultArray);
+                if Setup."Search Posted Purch. Receipts" then SearchPostedPurchaseReceipts(Query, MaxPerType, ResultArray);
+                if Setup."Search Posted Purch. Cr. Memos" then SearchPostedPurchaseCreditMemos(Query, MaxPerType, ResultArray);
+                if Setup."Search Transfer Orders" then SearchTransferOrders(Query, MaxPerType, ResultArray);
+                if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
+                if Setup."Search Bank Accounts" then SearchBankAccounts(Query, MaxPerType, ResultArray);
+                if Setup."Search Jobs" then SearchJobs(Query, MaxPerType, ResultArray);
+                if Setup."Search Employees" then SearchEmployees(Query, MaxPerType, ResultArray);
+                if Setup."Search Fixed Assets" then SearchFixedAssets(Query, MaxPerType, ResultArray);
+                if Setup."Search Resources" then SearchResources(Query, MaxPerType, ResultArray);
+            end;
         end;
 
         ResultArray.WriteTo(ResultText);
@@ -157,6 +175,17 @@ codeunit 61552 "PowerSearch Engine"
         Telemetry.LogSearch(StrLen(Query), ResultArray.Count());
 
         exit(ResultText);
+    end;
+
+    local procedure SearchShortQueryRecords(Query: Text; MaxPerType: Integer; Setup: Record "PowerSearch Setup"; var ResultArray: JsonArray)
+    begin
+        // Two-character queries are disproportionately expensive because the
+        // wildcard record filters fan out very broadly. Keep the short-query
+        // mode focused on the most common, highest-value entity types.
+        if Setup."Search Customers" then SearchCustomers(Query, MaxPerType, ResultArray);
+        if Setup."Search Vendors" then SearchVendors(Query, MaxPerType, ResultArray);
+        if Setup."Search Items" then SearchItems(Query, MaxPerType, ResultArray);
+        if Setup."Search G/L Accounts" then SearchGLAccounts(Query, MaxPerType, ResultArray);
     end;
 
     /// Reads the setup record, falling back to all-enabled defaults if absent.
@@ -1626,6 +1655,19 @@ codeunit 61552 "PowerSearch Engine"
         // emit it directly at the top instead of re-running text matching
         // against the expanded display title.
         AddTopResult(TopResultJsons, TopScores, TopCount, MaxResults, Obj, 110);
+    end;
+
+    local procedure AddStandaloneParsedActionResult(ActionId: Text; Title: Text; var Results: JsonArray)
+    var
+        Obj: JsonObject;
+    begin
+        Clear(Obj);
+        Obj.Add('type', 'Action');
+        Obj.Add('id', ActionId);
+        Obj.Add('title', Title);
+        Obj.Add('subtitle', 'Create');
+        Obj.Add('score', 110);
+        Results.Add(Obj);
     end;
 
     local procedure BuildLocationSubtitle(City: Text; CountryCode: Text): Text
