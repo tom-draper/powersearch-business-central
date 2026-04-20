@@ -192,22 +192,49 @@ codeunit 61552 "PowerSearch Engine"
     end;
 
     /// Score a result for relevance ranking (higher = more relevant).
-    /// Scores: exact No. match=100, No. starts-with=80, exact title=70,
-    ///         title starts-with=60, contains-only=40.
+    /// Scores: exact match=100, starts-with=95/90, token-match=40-80.
     local procedure CalcScore(RecNo: Text; RecTitle: Text; Query: Text): Integer
     var
-        NoLower: Text;
-        TitleLower: Text;
-        QueryLower: Text;
+        NoLower, TitleLower, QueryLower: Text;
+        QueryTokenCount, TokenMatchCount, Lev, FinalScore: Integer;
     begin
         NoLower := LowerCase(RecNo);
         TitleLower := LowerCase(RecTitle);
         QueryLower := LowerCase(Query);
-        if NoLower = QueryLower then exit(100);
-        if StrPos(NoLower, QueryLower) = 1 then exit(80);
-        if TitleLower = QueryLower then exit(70);
-        if StrPos(TitleLower, QueryLower) = 1 then exit(60);
-        exit(40);
+
+        // 1. Exact matches (highest priority)
+        if (NoLower = QueryLower) or (TitleLower = QueryLower) then exit(100);
+
+        // 2. ID/No. starts-with
+        if StrPos(NoLower, QueryLower) = 1 then exit(95);
+
+        // 3. Title starts-with
+        if StrPos(TitleLower, QueryLower) = 1 then exit(90);
+
+        // 4. Token-based matching & Typos
+        QueryTokenCount := CountTokens(QueryLower);
+        TokenMatchCount := CountMatchingTokens(QueryLower, TitleLower);
+        
+        if TokenMatchCount > 0 then begin
+            Lev := CalculateLevenshteinDistance(QueryLower, TitleLower);
+            
+            // Base score based on token coverage (40-80)
+            FinalScore := 40 + Round(40 * (TokenMatchCount / QueryTokenCount), 1);
+            
+            // Penalty for typos (max -20)
+            FinalScore -= Minimum(Lev * 2, 20);
+            
+            if FinalScore < 30 then FinalScore := 30; // Min score for token match
+            exit(FinalScore);
+        end;
+
+        exit(20);
+    end;
+
+    local procedure Minimum(a: Integer; b: Integer): Integer
+    begin
+        if a <= b then exit(a);
+        exit(b);
     end;
 
     local procedure SearchCustomers(Query: Text; MaxResults: Integer; var Results: JsonArray)
@@ -218,15 +245,19 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Customer.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", "E-Mail", Contact);
         Customer.ReadIsolation := IsolationLevel::ReadUncommitted;
         Customer.FilterGroup(-1);
         Customer.SetFilter("No.", '@' + Query + '*');
-        Customer.SetFilter(Name, '@*' + Query + '*');
+        Customer.SetFilter(Name, TokenFilter);
         Customer.SetFilter("Phone No.", '@*' + Query + '*');
         Customer.SetFilter("E-Mail", '@*' + Query + '*');
-        Customer.SetFilter(Contact, '@*' + Query + '*');
+        Customer.SetFilter(Contact, TokenFilter);
         Customer.FilterGroup(0);
 
         if Customer.FindSet() then
@@ -251,14 +282,18 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Vendor.SetLoadFields("No.", Name, City, "Country/Region Code", "Phone No.", Contact);
         Vendor.ReadIsolation := IsolationLevel::ReadUncommitted;
         Vendor.FilterGroup(-1);
         Vendor.SetFilter("No.", '@' + Query + '*');
-        Vendor.SetFilter(Name, '@*' + Query + '*');
+        Vendor.SetFilter(Name, TokenFilter);
         Vendor.SetFilter("Phone No.", '@*' + Query + '*');
-        Vendor.SetFilter(Contact, '@*' + Query + '*');
+        Vendor.SetFilter(Contact, TokenFilter);
         Vendor.FilterGroup(0);
 
         if Vendor.FindSet() then
@@ -283,13 +318,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Item.SetLoadFields("No.", Description, "Description 2", "Vendor Item No.", "Base Unit of Measure");
         Item.ReadIsolation := IsolationLevel::ReadUncommitted;
         Item.FilterGroup(-1);
         Item.SetFilter("No.", '@' + Query + '*');
-        Item.SetFilter(Description, '@*' + Query + '*');
-        Item.SetFilter("Description 2", '@*' + Query + '*');
+        Item.SetFilter(Description, TokenFilter);
+        Item.SetFilter("Description 2", TokenFilter);
         Item.SetFilter("Vendor Item No.", '@*' + Query + '*');
         Item.FilterGroup(0);
 
@@ -315,12 +354,16 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Contact.SetLoadFields("No.", Name, "Phone No.", "E-Mail", "Company Name");
         Contact.ReadIsolation := IsolationLevel::ReadUncommitted;
         Contact.FilterGroup(-1);
         Contact.SetFilter("No.", '@' + Query + '*');
-        Contact.SetFilter(Name, '@*' + Query + '*');
+        Contact.SetFilter(Name, TokenFilter);
         Contact.SetFilter("Phone No.", '@*' + Query + '*');
         Contact.SetFilter("E-Mail", '@*' + Query + '*');
         Contact.FilterGroup(0);
@@ -347,14 +390,18 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         SalesHeader.SetLoadFields("No.", "Document Type", "Sell-to Customer Name", "External Document No.");
         SalesHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesHeader.SetRange("Document Type", SalesHeader."Document Type"::Order);
         SalesHeader.FilterGroup(-1);
         SalesHeader.SetFilter("No.", '@' + Query + '*');
-        SalesHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
-        SalesHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesHeader.SetFilter("Sell-to Customer Name", TokenFilter);
+        SalesHeader.SetFilter("External Document No.", TokenFilter);
         SalesHeader.FilterGroup(0);
 
         if SalesHeader.FindSet() then
@@ -379,14 +426,18 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         PurchaseHeader.SetLoadFields("No.", "Document Type", "Buy-from Vendor Name", "Vendor Order No.");
         PurchaseHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type"::Order);
         PurchaseHeader.FilterGroup(-1);
         PurchaseHeader.SetFilter("No.", '@' + Query + '*');
-        PurchaseHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
-        PurchaseHeader.SetFilter("Vendor Order No.", '@*' + Query + '*');
+        PurchaseHeader.SetFilter("Buy-from Vendor Name", TokenFilter);
+        PurchaseHeader.SetFilter("Vendor Order No.", TokenFilter);
         PurchaseHeader.FilterGroup(0);
 
         if PurchaseHeader.FindSet() then
@@ -411,13 +462,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         SalesInvHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesInvHeader.FilterGroup(-1);
         SalesInvHeader.SetFilter("No.", '@' + Query + '*');
-        SalesInvHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
-        SalesInvHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesInvHeader.SetFilter("Sell-to Customer Name", TokenFilter);
+        SalesInvHeader.SetFilter("External Document No.", TokenFilter);
         SalesInvHeader.FilterGroup(0);
 
         if SalesInvHeader.FindSet() then
@@ -442,12 +497,16 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         PurchInvHeader.SetLoadFields("No.", "Buy-from Vendor Name");
         PurchInvHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchInvHeader.FilterGroup(-1);
         PurchInvHeader.SetFilter("No.", '@' + Query + '*');
-        PurchInvHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
+        PurchInvHeader.SetFilter("Buy-from Vendor Name", TokenFilter);
         PurchInvHeader.FilterGroup(0);
 
         if PurchInvHeader.FindSet() then
@@ -472,12 +531,16 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         GLAccount.SetLoadFields("No.", Name, "Account Type");
         GLAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
         GLAccount.FilterGroup(-1);
         GLAccount.SetFilter("No.", '@' + Query + '*');
-        GLAccount.SetFilter(Name, '@*' + Query + '*');
+        GLAccount.SetFilter(Name, TokenFilter);
         GLAccount.FilterGroup(0);
 
         if GLAccount.FindSet() then
@@ -502,13 +565,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         BankAccount.SetLoadFields("No.", Name, "Bank Account No.");
         BankAccount.ReadIsolation := IsolationLevel::ReadUncommitted;
         BankAccount.FilterGroup(-1);
         BankAccount.SetFilter("No.", '@' + Query + '*');
-        BankAccount.SetFilter(Name, '@*' + Query + '*');
-        BankAccount.SetFilter("Bank Account No.", '@*' + Query + '*');
+        BankAccount.SetFilter(Name, TokenFilter);
+        BankAccount.SetFilter("Bank Account No.", TokenFilter);
         BankAccount.FilterGroup(0);
 
         if BankAccount.FindSet() then
@@ -533,13 +600,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Job.SetLoadFields("No.", Description, "Bill-to Name");
         Job.ReadIsolation := IsolationLevel::ReadUncommitted;
         Job.FilterGroup(-1);
         Job.SetFilter("No.", '@' + Query + '*');
-        Job.SetFilter(Description, '@*' + Query + '*');
-        Job.SetFilter("Bill-to Name", '@*' + Query + '*');
+        Job.SetFilter(Description, TokenFilter);
+        Job.SetFilter("Bill-to Name", TokenFilter);
         Job.FilterGroup(0);
 
         if Job.FindSet() then
@@ -565,14 +636,18 @@ codeunit 61552 "PowerSearch Engine"
         TopCount: Integer;
         DisplayName: Text;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Employee.SetLoadFields("No.", "First Name", "Last Name", "Job Title");
         Employee.ReadIsolation := IsolationLevel::ReadUncommitted;
         Employee.FilterGroup(-1);
         Employee.SetFilter("No.", '@' + Query + '*');
-        Employee.SetFilter("Last Name", '@*' + Query + '*');
-        Employee.SetFilter("First Name", '@*' + Query + '*');
-        Employee.SetFilter("Job Title", '@*' + Query + '*');
+        Employee.SetFilter("Last Name", TokenFilter);
+        Employee.SetFilter("First Name", TokenFilter);
+        Employee.SetFilter("Job Title", TokenFilter);
         Employee.FilterGroup(0);
 
         if Employee.FindSet() then
@@ -598,13 +673,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         FA.SetLoadFields("No.", Description, "FA Class Code", "FA Subclass Code");
         FA.ReadIsolation := IsolationLevel::ReadUncommitted;
         FA.FilterGroup(-1);
         FA.SetFilter("No.", '@' + Query + '*');
-        FA.SetFilter(Description, '@*' + Query + '*');
-        FA.SetFilter("FA Class Code", '@*' + Query + '*');
+        FA.SetFilter(Description, TokenFilter);
+        FA.SetFilter("FA Class Code", TokenFilter);
         FA.FilterGroup(0);
 
         if FA.FindSet() then
@@ -642,12 +721,16 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         Resource.SetLoadFields("No.", Name, "Base Unit of Measure", Type);
         Resource.ReadIsolation := IsolationLevel::ReadUncommitted;
         Resource.FilterGroup(-1);
         Resource.SetFilter("No.", '@' + Query + '*');
-        Resource.SetFilter(Name, '@*' + Query + '*');
+        Resource.SetFilter(Name, TokenFilter);
         Resource.FilterGroup(0);
 
         if Resource.FindSet() then
@@ -961,13 +1044,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         SalesCrMemoHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesCrMemoHeader.FilterGroup(-1);
         SalesCrMemoHeader.SetFilter("No.", '@' + Query + '*');
-        SalesCrMemoHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
-        SalesCrMemoHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesCrMemoHeader.SetFilter("Sell-to Customer Name", TokenFilter);
+        SalesCrMemoHeader.SetFilter("External Document No.", TokenFilter);
         SalesCrMemoHeader.FilterGroup(0);
 
         if SalesCrMemoHeader.FindSet() then
@@ -992,13 +1079,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         SalesShipmentHeader.SetLoadFields("No.", "Sell-to Customer Name", "External Document No.");
         SalesShipmentHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         SalesShipmentHeader.FilterGroup(-1);
         SalesShipmentHeader.SetFilter("No.", '@' + Query + '*');
-        SalesShipmentHeader.SetFilter("Sell-to Customer Name", '@*' + Query + '*');
-        SalesShipmentHeader.SetFilter("External Document No.", '@*' + Query + '*');
+        SalesShipmentHeader.SetFilter("Sell-to Customer Name", TokenFilter);
+        SalesShipmentHeader.SetFilter("External Document No.", TokenFilter);
         SalesShipmentHeader.FilterGroup(0);
 
         if SalesShipmentHeader.FindSet() then
@@ -1023,13 +1114,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         PurchRcptHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Shipment No.");
         PurchRcptHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchRcptHeader.FilterGroup(-1);
         PurchRcptHeader.SetFilter("No.", '@' + Query + '*');
-        PurchRcptHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
-        PurchRcptHeader.SetFilter("Vendor Shipment No.", '@*' + Query + '*');
+        PurchRcptHeader.SetFilter("Buy-from Vendor Name", TokenFilter);
+        PurchRcptHeader.SetFilter("Vendor Shipment No.", TokenFilter);
         PurchRcptHeader.FilterGroup(0);
 
         if PurchRcptHeader.FindSet() then
@@ -1054,13 +1149,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         PurchCrMemoHeader.SetLoadFields("No.", "Buy-from Vendor Name", "Vendor Cr. Memo No.");
         PurchCrMemoHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         PurchCrMemoHeader.FilterGroup(-1);
         PurchCrMemoHeader.SetFilter("No.", '@' + Query + '*');
-        PurchCrMemoHeader.SetFilter("Buy-from Vendor Name", '@*' + Query + '*');
-        PurchCrMemoHeader.SetFilter("Vendor Cr. Memo No.", '@*' + Query + '*');
+        PurchCrMemoHeader.SetFilter("Buy-from Vendor Name", TokenFilter);
+        PurchCrMemoHeader.SetFilter("Vendor Cr. Memo No.", TokenFilter);
         PurchCrMemoHeader.FilterGroup(0);
 
         if PurchCrMemoHeader.FindSet() then
@@ -1085,13 +1184,17 @@ codeunit 61552 "PowerSearch Engine"
         TopScores: array[25] of Integer;
         TopCount: Integer;
         i: Integer;
+        TokenFilter: Text;
     begin
+        TokenFilter := BuildTokenFilter(Query);
+        if TokenFilter = '' then TokenFilter := '@*' + Query + '*';
+
         TransferHeader.SetLoadFields("No.", "Transfer-from Code", "Transfer-to Code");
         TransferHeader.ReadIsolation := IsolationLevel::ReadUncommitted;
         TransferHeader.FilterGroup(-1);
         TransferHeader.SetFilter("No.", '@' + Query + '*');
-        TransferHeader.SetFilter("Transfer-from Code", '@*' + Query + '*');
-        TransferHeader.SetFilter("Transfer-to Code", '@*' + Query + '*');
+        TransferHeader.SetFilter("Transfer-from Code", TokenFilter);
+        TransferHeader.SetFilter("Transfer-to Code", TokenFilter);
         TransferHeader.FilterGroup(0);
 
         if TransferHeader.FindSet() then
@@ -1504,7 +1607,7 @@ codeunit 61552 "PowerSearch Engine"
         repeat
             Token := NextToken(Remaining);
             if Token <> '' then
-                if HasTokenPrefix(Target, Token) then
+                if IsTokenMatch(Target, Token) then
                     Count += 1;
         until Token = '';
 
@@ -1516,29 +1619,65 @@ codeunit 61552 "PowerSearch Engine"
         Remaining: Text;
         Token: Text;
         PaddedTarget: Text;
-        SearchFrom: Integer;
-        RelativePos: Integer;
+        TargetTokens: List of [Text];
+        SearchFromIdx: Integer;
+        i: Integer;
     begin
-        PaddedTarget := ' ' + Target + ' ';
+        TargetTokens := NormalizeSearchText(Target).Split(' ');
         Remaining := Query;
-        SearchFrom := 1;
+        SearchFromIdx := 1;
 
         repeat
             Token := NextToken(Remaining);
             if Token <> '' then begin
-                RelativePos := StrPos(CopyStr(PaddedTarget, SearchFrom), ' ' + Token);
-                if RelativePos = 0 then
-                    exit(false);
-                SearchFrom := SearchFrom + RelativePos + StrLen(Token);
+                found := false;
+                for i := SearchFromIdx to TargetTokens.Count() do
+                    if IsTokenMatch(TargetTokens.Get(i), Token) then begin
+                        SearchFromIdx := i + 1;
+                        found := true;
+                        break;
+                    end;
+                if not found then exit(false);
             end;
         until Token = '';
 
         exit(true);
     end;
 
+    var
+        found: Boolean;
+
+    local procedure IsTokenMatch(Target: Text; Token: Text): Boolean
+    var
+        TargetTokens: List of [Text];
+        T: Text;
+    begin
+        // If Target contains multiple words, check each one
+        TargetTokens := Target.Split(' ');
+        foreach T in TargetTokens do
+            if IsSingleTokenMatch(T, Token) then
+                exit(true);
+        exit(false);
+    end;
+
+    local procedure IsSingleTokenMatch(TargetToken: Text; QueryToken: Text): Boolean
+    begin
+        if (TargetToken = '') or (QueryToken = '') then exit(false);
+        
+        // 1. Exact or Prefix
+        if StrPos(TargetToken, QueryToken) = 1 then exit(true);
+
+        // 2. Fuzzy match (Levenshtein distance 1) for tokens with at least 4 chars
+        if (StrLen(QueryToken) >= 4) and (Abs(StrLen(TargetToken) - StrLen(QueryToken)) <= 1) then
+            if CalculateLevenshteinDistance(TargetToken, QueryToken) <= 1 then
+                exit(true);
+
+        exit(false);
+    end;
+
     local procedure HasTokenPrefix(Target: Text; Token: Text): Boolean
     begin
-        exit(StrPos(' ' + Target + ' ', ' ' + Token) > 0);
+        exit(IsTokenMatch(Target, Token));
     end;
 
     local procedure NextToken(var Remaining: Text): Text
@@ -1560,5 +1699,56 @@ codeunit 61552 "PowerSearch Engine"
         Token := CopyStr(Remaining, 1, SpacePos - 1);
         Remaining := CopyStr(Remaining, SpacePos + 1);
         exit(Token);
+    end;
+
+    local procedure BuildTokenFilter(Query: Text): Text
+    var
+        Remaining: Text;
+        Token: Text;
+        FilterStr: Text;
+    begin
+        Remaining := Query;
+        while Remaining <> '' do begin
+            Token := NextToken(Remaining);
+            if StrLen(Token) >= 2 then begin
+                if FilterStr <> '' then
+                    FilterStr += ' & ';
+                FilterStr += '@*' + Token + '*';
+            end;
+        end;
+        exit(FilterStr);
+    end;
+
+    local procedure CalculateLevenshteinDistance(s: Text; t: Text): Integer
+    var
+        d: array[101, 101] of Integer;
+        n, m, i, j, cost: Integer;
+    begin
+        n := StrLen(s);
+        m := StrLen(t);
+        if n > 100 then n := 100;
+        if m > 100 then m := 100;
+        if n = 0 then exit(m);
+        if m = 0 then exit(n);
+
+        for i := 0 to n do d[i + 1, 1] := i;
+        for j := 0 to m do d[1, j + 1] := j;
+
+        for i := 1 to n do
+            for j := 1 to m do begin
+                if CopyStr(s, i, 1) = CopyStr(t, j, 1) then
+                    cost := 0
+                else
+                    cost := 1;
+                d[i + 1, j + 1] := CalculateMinimum(d[i, j + 1] + 1, d[i + 1, j] + 1, d[i, j] + cost);
+            end;
+        exit(d[n + 1, m + 1]);
+    end;
+
+    local procedure CalculateMinimum(a: Integer; b: Integer; c: Integer): Integer
+    begin
+        if (a <= b) and (a <= c) then exit(a);
+        if (b <= a) and (b <= c) then exit(b);
+        exit(c);
     end;
 }

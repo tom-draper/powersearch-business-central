@@ -178,6 +178,65 @@ codeunit 61555 "PowerSearch Engine Tests"
             Error('Expected calculator result "4" for query "2+2". Got: %1', Result);
     end;
 
+    [Test]
+    procedure TokenizedSearchFindsReorderedTokens()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        ResetSetupToDefaults();
+        // Navigation already supports this, but we verify it's still working with the new scoring
+        Result := Engine.Search('setup receivables and sales', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Tokenized search must return valid JSON array.');
+        if not HasNavigationTitle(ResultArray, 'Sales & Receivables Setup') then
+            Error('Expected "Sales & Receivables Setup" for query "setup receivables and sales". Got: %1', Result);
+    end;
+
+    [Test]
+    procedure TypoInTokenRanksLowerThanExactMatch()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        ResultExact: Text;
+        ResultTypo: Text;
+        ArrayExact: JsonArray;
+        ArrayTypo: JsonArray;
+        ScoreExact: Integer;
+        ScoreTypo: Integer;
+    begin
+        ResetSetupToDefaults();
+        
+        // Exact: "Sales & Receivables Setup"
+        ResultExact := Engine.Search('Sales Receivables', 1);
+        ArrayExact.ReadFrom(ResultExact);
+        ScoreExact := GetScoreByTitle(ArrayExact, 'Sales & Receivables Setup');
+
+        // Typo: "Sales Receivabls" (missing 'e')
+        ResultTypo := Engine.Search('Sales Receivabls', 1);
+        ArrayTypo.ReadFrom(ResultTypo);
+        ScoreTypo := GetScoreByTitle(ArrayTypo, 'Sales & Receivables Setup');
+
+        if (ScoreTypo >= ScoreExact) and (ScoreExact > 0) then
+            Error('Typo search score (%1) should be lower than exact match score (%2)', ScoreTypo, ScoreExact);
+    end;
+
+    [Test]
+    procedure NavigationSearchFindsTypo()
+    var
+        Engine: Codeunit "PowerSearch Engine";
+        Result: Text;
+        ResultArray: JsonArray;
+    begin
+        ResetSetupToDefaults();
+        // Typo: "discont" should match "discount"
+        Result := Engine.Search('customer discont group', 5);
+        if not ResultArray.ReadFrom(Result) then
+            Error('Navigation search must return valid JSON array.');
+        if not HasNavigationTitle(ResultArray, 'Customer Discount Groups') then
+            Error('Expected "Customer Discount Groups" for query with typo "discont". Got: %1', Result);
+    end;
+
     // ── Recent searches boundary conditions ───────────────────────────────
 
     [Test]
@@ -381,5 +440,23 @@ codeunit 61555 "PowerSearch Engine Tests"
         end;
 
         exit(false);
+    end;
+
+    local procedure GetScoreByTitle(ResultArray: JsonArray; Title: Text): Integer
+    var
+        ResultToken: JsonToken;
+        TitleToken: JsonToken;
+        ScoreToken: JsonToken;
+        i: Integer;
+    begin
+        for i := 0 to ResultArray.Count() - 1 do begin
+            ResultArray.Get(i, ResultToken);
+            if ResultToken.AsObject().Get('title', TitleToken) then
+                if TitleToken.AsValue().AsText() = Title then
+                    if ResultToken.AsObject().Get('score', ScoreToken) then
+                        exit(ScoreToken.AsValue().AsInteger());
+        end;
+
+        exit(0);
     end;
 }
