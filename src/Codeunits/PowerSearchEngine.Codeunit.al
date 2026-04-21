@@ -78,7 +78,6 @@ using System.Email;
 using System.Security.AccessControl;
 using System.Security.User;
 using System.Reflection;
-using System.Text;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Company;
