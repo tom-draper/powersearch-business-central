@@ -963,18 +963,20 @@
     function renderResults(data) {
         hideLoadingIndicator();
         parentWin.clearTimeout(s.searchTimeoutTimer);
-        s.results = data;
-        s.selectedIndex = s.results.length > 0 ? 0 : -1;
+        var previousResults = s.results.slice();
+        var previousSelectedIndex = s.selectedIndex;
         s.mouseMoved = false; // ignore any hover until the mouse physically moves
 
-        if (s.results.length === 0) {
+        if (data.length === 0) {
+            s.results = [];
+            s.selectedIndex = -1;
             setStatus('No results');
             resultsContainer.innerHTML =
                 '<div class="ps-empty">' + iconEmpty() + ' No results found</div>';
             return;
         }
 
-        setStatus(s.results.length + ' result' + (s.results.length !== 1 ? 's' : ''));
+        setStatus(data.length + ' result' + (data.length !== 1 ? 's' : ''));
 
         var order = [
             'Calculator',
@@ -1041,7 +1043,7 @@
                 });
             }
         });
-        s.selectedIndex = s.results.length > 0 ? 0 : -1;
+        s.selectedIndex = resolveSelectedIndex(previousResults, s.results, previousSelectedIndex);
 
         var html = '';
         if (topResults.length > 0) {
@@ -1071,7 +1073,7 @@
     }
 
     function renderRow(r, idx, typeLabel, activeQuery) {
-        return '<div class="ps-result' + (idx === 0 ? ' ps-selected' : '') + '" data-index="' + idx + '">' +
+        return '<div class="ps-result' + (idx === s.selectedIndex ? ' ps-selected' : '') + '" data-index="' + idx + '">' +
             '<div class="ps-result-icon">' + typeIcon(r.type) + '</div>' +
             '<div class="ps-result-body">' +
             '<div class="ps-result-title">' + highlightText(r.title, activeQuery) + '</div>' +
@@ -1083,6 +1085,21 @@
     }
 
     function rKey(r) { return (r.type || '') + '|' + (r.id || ''); }
+
+    function resolveSelectedIndex(previousResults, nextResults, previousSelectedIndex) {
+        var previousResult, previousKey, i;
+
+        if (!nextResults.length) return -1;
+        if (previousSelectedIndex < 0 || previousSelectedIndex >= previousResults.length) return 0;
+
+        previousResult = previousResults[previousSelectedIndex];
+        previousKey = rKey(previousResult);
+        for (i = 0; i < nextResults.length; i += 1) {
+            if (rKey(nextResults[i]) === previousKey) return i;
+        }
+        if (previousSelectedIndex < nextResults.length) return previousSelectedIndex;
+        return nextResults.length - 1;
+    }
 
     function comparePriority(a, b, activeQuery) {
         return getPriorityRank(a, activeQuery) - getPriorityRank(b, activeQuery);
@@ -1138,7 +1155,10 @@
     // ── Keyboard navigation ────────────────────────────────────────────────
     function moveSelection(delta) {
         if (!s.results.length) return;
-        setSelected((s.selectedIndex + delta + s.results.length) % s.results.length);
+        var nextIndex = s.selectedIndex + delta;
+        if (nextIndex < 0) nextIndex = 0;
+        if (nextIndex >= s.results.length) nextIndex = s.results.length - 1;
+        setSelected(nextIndex);
     }
 
     function setSelected(idx) {
