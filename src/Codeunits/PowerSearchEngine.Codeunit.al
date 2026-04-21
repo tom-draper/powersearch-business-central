@@ -256,8 +256,8 @@ codeunit 61552 "PowerSearch Engine"
     /// Scores: exact match=100, starts-with=95/90, token-match=40-80.
     local procedure CalcScore(RecNo: Text; RecTitle: Text; Query: Text): Integer
     var
-        NoLower, TitleLower, QueryLower: Text;
-        QueryTokenCount, TokenMatchCount, FinalScore: Integer;
+        NoLower, TitleLower, QueryLower : Text;
+        QueryTokenCount, TokenMatchCount, FinalScore : Integer;
     begin
         NoLower := LowerCase(RecNo);
         TitleLower := LowerCase(RecTitle);
@@ -828,7 +828,7 @@ codeunit 61552 "PowerSearch Engine"
             end;
 
         // ── Sales Quotes ──────────────────────────────────────────────────
-        if TryExtractEntity(qLower, 'new sales quote for ', EntityName) or 
+        if TryExtractEntity(qLower, 'new sales quote for ', EntityName) or
            TryExtractEntity(qLower, 'new sq for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesQuote:' + Customer."No.";
@@ -837,7 +837,7 @@ codeunit 61552 "PowerSearch Engine"
             end;
 
         // ── Sales Invoices ────────────────────────────────────────────────
-        if TryExtractEntity(qLower, 'new sales invoice for ', EntityName) or 
+        if TryExtractEntity(qLower, 'new sales invoice for ', EntityName) or
            TryExtractEntity(qLower, 'new si for ', EntityName) then
             if FindCustomerByName(EntityName, Customer) then begin
                 ActionId := 'NewSalesInvoice:' + Customer."No.";
@@ -846,7 +846,7 @@ codeunit 61552 "PowerSearch Engine"
             end;
 
         // ── Purchase Orders ───────────────────────────────────────────────
-        if TryExtractEntity(qLower, 'new purchase order for ', EntityName) or 
+        if TryExtractEntity(qLower, 'new purchase order for ', EntityName) or
            TryExtractEntity(qLower, 'new po for ', EntityName) then
             if FindVendorByName(EntityName, Vendor) then begin
                 ActionId := 'NewPurchaseOrder:' + Vendor."No.";
@@ -855,7 +855,7 @@ codeunit 61552 "PowerSearch Engine"
             end;
 
         // ── Purchase Invoices ─────────────────────────────────────────────
-        if TryExtractEntity(qLower, 'new purchase invoice for ', EntityName) or 
+        if TryExtractEntity(qLower, 'new purchase invoice for ', EntityName) or
            TryExtractEntity(qLower, 'new pi for ', EntityName) then
             if FindVendorByName(EntityName, Vendor) then begin
                 ActionId := 'NewPurchaseInvoice:' + Vendor."No.";
@@ -988,7 +988,6 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Causes of Absence", 'Causes of Absence', 'Setup', 'absence reasons absence types sick leave holiday leave hr absence codes', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Employee Absences", 'Employee Absences', 'Setup', 'absence records employee leave sick leave holiday absence history hr', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Sales & Receivables Setup", 'Sales & Receivables Setup', 'Setup', 'sales setup receivables setup order setup invoice setup customer setup ar setup order management sales and receivables', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"General Ledger Setup", 'General Ledger Setup', 'Setup', 'gl setup general ledger configuration finance settings posting setup fiscal year', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Human Resources Setup", 'HR Setup', 'Setup', 'hr setup human resources settings employee configuration personnel', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"PowerSearch Setup", 'PowerSearch Setup', 'Setup', 'powersearch settings configuration search preferences extension setup ps setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Payment Registration", 'Payment Registration', 'Finance', 'payment registration customer payments cash posting quick pay receipt', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -1104,7 +1103,6 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Tax Setup", 'Tax Setup', 'Setup', 'tax setup tax configuration rates', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"General Ledger Setup", 'General Ledger Setup', 'Setup', 'general ledger setup gl configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Inventory Setup", 'Inventory Setup', 'Setup', 'inventory setup stock configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"Service Mgt. Setup", 'Service Setup', 'Setup', 'service management setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Jobs Setup", 'Jobs Setup', 'Setup', 'jobs projects setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Fixed Asset Setup", 'Fixed Asset Setup', 'Setup', 'fixed asset setup fa configuration depreciation', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Approval User Setup", 'Approval User Setup', 'Setup', 'approval user setup workflow configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -1126,8 +1124,6 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Payment Methods", 'Payment Methods', 'Integration', 'payment methods payment codes bank giro', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Banking ─────────────────────────────────────────────────────────
-        AddNavResult(Page::"Payment Methods", 'Payment Methods', 'Banking', 'payment methods payment codes bank giro', Query, MaxResults, TopResultJsons, TopScores, TopCount);
-        AddNavResult(Page::"Check Ledger Entries", 'Check Ledger Entries', 'Banking', 'checks cheque paid payments', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Bank Account Statement", 'Bank Account Statements', 'Banking', 'bank statements bban statement import', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── OCR & Document Capture ─────────────────────────────────────────────
@@ -1894,7 +1890,7 @@ codeunit 61552 "PowerSearch Engine"
     local procedure IsSingleTokenMatch(TargetToken: Text; QueryToken: Text): Boolean
     begin
         if (TargetToken = '') or (QueryToken = '') then exit(false);
-        
+
         // 1. Exact or Prefix
         if StrPos(TargetToken, QueryToken) = 1 then exit(true);
 
@@ -1953,7 +1949,7 @@ codeunit 61552 "PowerSearch Engine"
     local procedure CalculateLevenshteinDistance(s: Text; t: Text): Integer
     var
         d: array[101, 101] of Integer;
-        n, m, i, j, cost: Integer;
+        n, m, i, j, cost : Integer;
     begin
         n := StrLen(s);
         m := StrLen(t);
