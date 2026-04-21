@@ -30,9 +30,9 @@ PowerSearch puts a powerful, intelligent search box one keypress away. Results a
 
 <img width="1116" height="768" alt="item" src="https://github.com/user-attachments/assets/530ff69a-63a2-4876-930a-d386b3eb6526" />
 <br>
-<img width="1116" height="768" alt="currency" src="https://github.com/user-attachments/assets/e60a55e0-e6b2-4700-aa26-dd36808813d4" />
+<img width="1116" height="768" alt="new-sales-order" src="https://github.com/user-attachments/assets/c72c5cec-27d9-405a-aa8e-a085c0ae9ee6" />
 <br>
-<img width="1116" height="768" alt="power" src="https://github.com/user-attachments/assets/e30cedfc-2ecf-462b-bc6b-46e74c3b0465" />
+<img width="1116" height="768" alt="currency" src="https://github.com/user-attachments/assets/e60a55e0-e6b2-4700-aa26-dd36808813d4" />
 
 ## Setup
 
