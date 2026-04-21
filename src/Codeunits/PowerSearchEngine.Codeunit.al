@@ -54,6 +54,7 @@ using Microsoft.Sales.Document;
 using Microsoft.Purchases.Document;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.CRM.Contact;
+using Microsoft.Sales.FinanceCharge;
 using Microsoft.Sales.History;
 using Microsoft.Purchases.History;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -1136,6 +1137,16 @@ codeunit 61552 "PowerSearch Engine"
 
         // ── API & Web Services ─────────────────────────────────────────────────
         AddNavResult(Page::"Web Services", 'Web Services', 'Integration', 'api web services odata soap', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Email & Notifications ────────────────────────────────────────────
+        AddNavResult(Page::"Email Outbox", 'Email Outbox', 'Admin', 'email outbox pending sent emails', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Advanced Finance ─────────────────────────────────────────────────
+        AddNavResult(Page::"Cash Flow Setup", 'Cash Flow Setup', 'Finance', 'cash flow setup forecast configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Cash Flow Manual Revenues", 'Cash Flow Revenue', 'Finance', 'cash flow manual revenue income', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Cash Flow Manual Expenses", 'Cash Flow Expenses', 'Finance', 'cash flow manual expenses outflow', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Reminder Terms", 'Reminder Terms', 'Finance', 'reminder terms fin charges collection', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Finance Charge Terms", 'Finance Charge Terms', 'Finance', 'finance charge terms interest late fees', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── RapidStart & Configuration ────────────────────────────────────────
         AddNavResult(Page::"Config. Packages", 'Configuration Packages', 'RapidStart', 'configuration packages rapidstart migration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
