@@ -5,6 +5,7 @@ using Microsoft.Assembly.History;
 using Microsoft.Assembly.Setup;
 using Microsoft.Bank.Check;
 using Microsoft.Bank.Payment;
+using Microsoft.Bank.Statement;
 using Microsoft.CRM.Campaign;
 using Microsoft.CRM.Interaction;
 using Microsoft.CRM.Opportunity;
@@ -15,8 +16,10 @@ using Microsoft.CRM.Team;
 using Microsoft.CostAccounting.Account;
 using Microsoft.CostAccounting.Journal;
 using Microsoft.CostAccounting.Ledger;
+using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Budget;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.VAT.Setup;
@@ -28,6 +31,7 @@ using Microsoft.Foundation.Reporting;
 using Microsoft.HumanResources.Absence;
 using Microsoft.HumanResources.Setup;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Setup;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Forecast;
@@ -40,6 +44,7 @@ using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Projects.Project.Journal;
 using Microsoft.Projects.Project.Ledger;
 using Microsoft.Projects.Project.Planning;
+using Microsoft.Projects.Project.Setup;
 using Microsoft.Projects.TimeSheet;
 using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Customer;
@@ -67,8 +72,10 @@ using Microsoft.Warehouse.History;
 using Microsoft.Warehouse.InternalDocument;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
+using System.Apps;
 using System.Automation;
 using System.Email;
+using System.Security.AccessControl;
 using System.Security.User;
 using System.Reflection;
 using System.Text;
@@ -82,6 +89,15 @@ using Microsoft.Inventory.Transfer;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
 using Microsoft.Bank.Ledger;
+using System.Environment.Configuration;
+using Microsoft.CashFlow.Setup;
+using System.Integration;
+using System.IO;
+using Microsoft.Sales.Reminder;
+using Microsoft.Bank.Setup;
+using Microsoft.Shared.Report;
+using Microsoft.FixedAssets.Setup;
+using Microsoft.Foundation.Task;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Receivables;
@@ -945,6 +961,7 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Transfer Orders", 'Transfer Orders', 'Inventory', 'stock transfer location transfer inter site inter-site movement', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Location List", 'Locations', 'Inventory', 'warehouses warehouse sites stores depots bins', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Inventory Posting Groups", 'Inventory Posting Groups', 'Finance', 'inventory posting groups inventory setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Inventory Posting Setup", 'Inventory Posting Setup', 'Setup', 'inventory posting setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         // ── Finance ──────────────────────────────────────────────────────────
         AddNavResult(Page::"Chart of Accounts", 'Chart of Accounts', 'Finance', 'gl general ledger coa accounts ledger nominal accounts account list', Query, MaxResults, TopResultJsons, TopScores, TopCount);
@@ -1076,6 +1093,59 @@ codeunit 61552 "PowerSearch Engine"
         AddNavResult(Page::"Document Sending Profiles", 'Document Sending', 'Admin', 'document sending pdf email print send customer documents output', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Job Queue Entries", 'Job Queue Entries', 'Admin', 'job queue scheduled tasks background jobs automation recurring codeunit report', Query, MaxResults, TopResultJsons, TopScores, TopCount);
         AddNavResult(Page::"Job Queue Log Entries", 'Job Queue Log Entries', 'Admin', 'job queue log history scheduled task history background job results errors', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Users & Security ──────────────────────────────────────────────────
+        AddNavResult(Page::"Users", 'Users', 'Admin', 'user accounts access permissions login credentials', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"User Personalization", 'User Settings', 'Admin', 'user settings personalizations preferences interface', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"User Task Groups", 'User Task Groups', 'Admin', 'user task groups permission sets roles access', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Permission Sets", 'Permission Sets', 'Admin', 'permissions permission sets security roles licenses access', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Setup / Configuration ──────────────────────────────────────────
+        AddNavResult(Page::"VAT Setup", 'VAT Setup', 'Setup', 'vat tax setup configuration rates settings', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Tax Setup", 'Tax Setup', 'Setup', 'tax setup tax configuration rates', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"General Ledger Setup", 'General Ledger Setup', 'Setup', 'general ledger setup gl configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Inventory Setup", 'Inventory Setup', 'Setup', 'inventory setup stock configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Service Mgt. Setup", 'Service Setup', 'Setup', 'service management setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Jobs Setup", 'Jobs Setup', 'Setup', 'jobs projects setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Fixed Asset Setup", 'Fixed Asset Setup', 'Setup', 'fixed asset setup fa configuration depreciation', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Approval User Setup", 'Approval User Setup', 'Setup', 'approval user setup workflow configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Layouts", 'Report Layouts', 'Setup', 'report layouts custom rdlc word', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Sales", 'Report Selection Sales', 'Setup', 'report selection sales printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Purchase", 'Report Selection Purchase', 'Setup', 'report selection purchase printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Inventory", 'Report Selection Inventory', 'Setup', 'report selection inventory printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Bank Acc.", 'Report Selection Bank Account', 'Setup', 'report selection bank account printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Cash Flow", 'Report Selection Cash Flow', 'Setup', 'report selection cash flow printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Job", 'Report Selection Job', 'Setup', 'report selection job printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Prod. Order", 'Report Selection Production Order', 'Setup', 'report selection production order printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Report Selection - Reminder", 'Report Selection Reminder', 'Setup', 'report selection reminder printing setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+
+        // ── Data Exchange & Integration ────────────────────────────────────────
+        AddNavResult(Page::"Data Exch Def List", 'Data Exchange Definitions', 'Integration', 'data exchange definitions xml port mapping import export', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Data Exch Mapping Card", 'Data Exchange Mappings', 'Integration', 'data exchange mappings field mapping transformation', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Bank Account List", 'Bank Accounts', 'Integration', 'bank account reconciliation online', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Payment Methods", 'Payment Methods', 'Integration', 'payment methods payment codes bank giro', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Banking ─────────────────────────────────────────────────────────
+        AddNavResult(Page::"Payment Methods", 'Payment Methods', 'Banking', 'payment methods payment codes bank giro', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Check Ledger Entries", 'Check Ledger Entries', 'Banking', 'checks cheque paid payments', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Bank Account Statement", 'Bank Account Statements', 'Banking', 'bank statements bban statement import', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── OCR & Document Capture ─────────────────────────────────────────────
+        AddNavResult(Page::"OCR Service Setup", 'OCR Setup', 'Document Capture', 'ocr service setup configuration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Incoming Documents", 'Incoming Documents', 'Document Capture', 'incoming documents scanning capture', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Doc. Exch. Service Setup", 'Document Exchange Service', 'Document Capture', 'document exchange service setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── Extension Management ───────────────────────────────────────────
+        AddNavResult(Page::"Extension Management", 'Extension Management', 'Admin', 'extension management app installed apps marketplace', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── API & Web Services ─────────────────────────────────────────────────
+        AddNavResult(Page::"Web Services", 'Web Services', 'Integration', 'api web services odata soap', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+
+        // ── RapidStart & Configuration ────────────────────────────────────────
+        AddNavResult(Page::"Config. Packages", 'Configuration Packages', 'RapidStart', 'configuration packages rapidstart migration', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Config. Questionnaire", 'Configuration Questionnaire', 'RapidStart', 'configuration questionnaire setup questions', Query, MaxResults, TopResultJsons, TopScores, TopCount);
+        AddNavResult(Page::"Config. Worksheet", 'Configuration Worksheet', 'RapidStart', 'configuration worksheet migrate setup', Query, MaxResults, TopResultJsons, TopScores, TopCount);
 
         FlushTopResults(TopResultJsons, TopCount, Results);
     end;
