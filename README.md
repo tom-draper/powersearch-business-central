@@ -70,7 +70,7 @@ If you find and issues or have feedback, consider opening an issue or creating a
 
 ## Development
 
-Built with AL (Business Central extension language) and vanilla JavaScript — no npm, no bundler.
+Built with AL (Business Central extension language) and vanilla JavaScript - no npm, no bundler.
 
 Prerequisites: [AL Language extension](https://marketplace.visualstudio.com/items?itemName=ms-dynamics-smb.al) for VS Code, access to a BC sandbox or online environment.
 
