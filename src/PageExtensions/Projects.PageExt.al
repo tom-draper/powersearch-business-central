@@ -45,3 +45,14 @@ pageextension 61718 "PS Time Sheet List" extends "Time Sheet List"
 
 pageextension 61719 "PS Manager Time Sheet List" extends "Manager Time Sheet List"
 { layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+
+pageextension 61720 "PS Job Queue Categories" extends "Job Queue Categories"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+pageextension 61721 "PS Job Responsibilities" extends "Job Responsibilities"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}

@@ -23,3 +23,4 @@ pageextension 61754 "PS Check Ledger Entries" extends "Check Ledger Entries"
 
 pageextension 61755 "PS Payment Registration" extends "Payment Registration"
 { layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+

@@ -5,6 +5,9 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GeneralLedger.Budget;
+using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Inventory.Location;
+using Microsoft.Foundation.Shipping;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.Currency;
 
@@ -56,3 +59,19 @@ pageextension 61732 "PS General Posting Setup" extends "General Posting Setup"
 
 pageextension 61753 "PS G/L Budget Names" extends "G/L Budget Names"
 { layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+pageextension 61754 "PS Payment Terms" extends "Payment Terms"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+
+pageextension 61756 "PS Responsibility Center" extends "Responsibility Center Card"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+pageextension 61757 "PS Shipping Agents" extends "Shipping Agents"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}

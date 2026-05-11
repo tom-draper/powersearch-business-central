@@ -86,3 +86,24 @@ pageextension 61637 "PS Purchases & Payables Setup" extends "Purchases & Payable
 
 pageextension 61734 "PS Vendor Posting Groups" extends "Vendor Posting Groups"
 { layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } } }
+
+
+pageextension 61760 "PS Posted Purchase Return Shipments" extends "Posted Purchase Return Shipments"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+pageextension 61761 "PS Shopify Shops" extends "Shopify Shops"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+pageextension 61762 "PS Shopify Orders" extends "Shopify Orders"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
+
+pageextension 61763 "PS Shopify Returns" extends "Shopify Returns"
+{
+    layout { addlast(content) { part(PowerSearchPart; "PS Part") { ApplicationArea = All; } } }
+}
